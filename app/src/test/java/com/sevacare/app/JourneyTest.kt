@@ -1,0 +1,56 @@
+package com.sevacare.app
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Real work, done by several people at one hospital, against a demo server: BASE=http://localhost:4000. The tests share the server, so each uses its own patients. */
+@RunWith(RobolectricTestRunner::class)
+class JourneyTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    @Before fun server() = assumeTrue("Set BASE to a demo server", BASE.isNotEmpty())
+
+    @Test fun `a stay ends - insurer, family, payment, gate, cleaning`() { val at = People(rule); at.run {
+        val arun = enter("Arun"); assertFalse(canPress("Health"))
+        val divya = enter("Divya"); sees("Waiting for: Insurance company"); press("Remind them"); sees("Reminder sent")
+        val neha = enter("Neha"); pressLike("Suresh Kumar"); fill("Approved amount", "68000"); fill("Approval number", "FA-2207"); snap("j-claim"); press("Record approval"); sees("Final approval received, ₹68,000")
+        show(divya); sees("Your turn: pay the bill"); snap("j-turn"); press("Bill"); sees("Confirmed by the insurer"); snap("j-bill"); press("Split with family"); press("Suresh Kumar"); snap("j-split"); press("Send shares"); sees("Your share is")
+        for (who in listOf(divya, arun)) { show(who); if (who == arun) press("Bill"); sees("Your share is"); pressLike("Pay ₹"); sees("Pay your share"); snap("j-pay"); last(texts().last { it.startsWith("Pay ₹") }); press("Complete practice payment"); sees("Receipt R") }
+        show(divya); press("Home"); sees("Ready to go home"); snap("j-gate"); val gate = texts().first { Regex("\\d \\d \\d \\d").matches(it) }.replace(" ", "")
+        val nurse = enter("Lakshmi"); pressLike("P02 Suresh Kumar"); press("Patient is leaving"); fill("Gate code", gate); snap("j-leave"); press("Confirm"); sees("Bed sent for cleaning")
+        val support = enter("Manju"); sees("Private rooms, P02"); snap("j-tasks"); assertEquals("support", support.first.role); neha.first.pause(); nurse.first.pause()
+    } }
+    @Test @Config(qualifiers = "en-rIN-w1024dp-h768dp-land-mdpi") fun `a doctor's round on a tablet - allergy stop, medicine, test, finish`() { People(rule).run {
+        val doctor = enter("Dr Arjun"); press("Medicine"); pressLike("Metformin"); press("Place order"); sees("Metformin 500 mg"); gone("Units each time"); settle()
+        press("Test"); pressLike("Blood sugar"); snap("j-order"); press("Place order"); gone("Place order"); press("Finish visit"); fill("What was found", "Sugar is a little high"); snap("j-finish"); press("Finish"); sees("Visit finished"); press("Prescription"); sees("Print or save as PDF"); press("Close")
+        pressLike("T01 Faisal Khan"); sees("Allergic to nsaid"); snap("j-chart"); press("Medicine"); pressLike("Ibuprofen"); press("Place order"); sees("patient is allergic to nsaid"); snap("j-allergy"); press("Close"); doctor.first.pause()
+        enter("Ravi"); press("Given out: Metformin 500 mg for Prakash Iyer"); sees("Added to the bill")
+        enter("Anita"); press("Sample taken for Blood sugar, fasting, Prakash Iyer"); press("Enter result for Blood sugar, fasting, Prakash Iyer"); fill("Result", "142 mg/dL (70 to 100)"); press("Send result"); sees("Result sent")
+        enter("Joseph"); pressLike("Prakash Iyer"); press("Take payment"); snap("j-take"); press("Payment received"); sees("Payment recorded")
+    } }
+    @Test fun `the front desk on a phone - new patient, emergency, a moved booking`() { People(rule).run {
+        enter("Kavya"); press("New patient"); fill("Full name", "Test Person"); fill("Mobile number", "9876500001"); snap("j-new-patient"); press("Close")
+        press("Emergency"); fill("What happened", "Fell from a ladder"); press("Female"); fill("Age, about", "40"); fill("Bed", "I01"); pressLike("I01"); pressLike("Dr Meera"); snap("j-emergency"); press("Admit now"); sees("Admitted"); sees("Unknown woman"); pressLike("Unknown woman"); sees("admitted without a name"); snap("j-unknown"); press("Close")
+        tab("bookings"); press("Move booking for Imtiaz Ali"); settle(); snap("j-move"); press("Close")
+    } }
+    @Test fun `a nurse keeps working without internet, and it is sent once afterwards`() { People(rule).run {
+        val nurse = enter("Lakshmi"); pressLike("G03 Gopal Hegde"); sees("Next doses"); snap("j-nurse"); settle()
+        down = true; press("Readings"); fill("Pulse per minute", "83"); snap("j-readings"); press("Save readings"); sees("Not sent yet"); press("Note"); fill("Note", "Slept well, no pain"); press("Save for staff"); sees("No internet"); assertEquals(2, nurse.first.waiting.size); snap("j-offline")
+        down = false; until { nurse.first.waiting.isEmpty() }; gone("Not sent yet"); sees("Slept well, no pain"); assertEquals(1, texts().count { it == "Slept well, no pain" })
+        press("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); press("Your account"); press("Sign out"); sees("Sign in")
+    } }
+    @Test fun `board work - approve, vote, reports, salaries`() { People(rule).run {
+        val admin = enter("Imran"); tab("salaries"); pressLike("Lakshmi Prasad"); fill("Unpaid days", "2"); fill("Add", "1500"); snap("j-salary"); press("Save"); sees("2 days unpaid"); press("Send to the chairman"); pressLike("Yes, ₹"); sees("Waiting for the chairman")
+        val chair = enter("Raghunath"); tab("approvals"); sees("₹1,85,000"); press("Approve ₹1,85,000"); sees("Approved"); snap("j-approvals"); tab("votes"); pressLike("For: Buy"); sees("Vote recorded"); snap("j-votes"); tab("reports"); sees("Money received"); admin.first.pause(); chair.first.pause()
+    } }
+    @Test fun `blood, theatre and the rota`() { People(rule).run {
+        enter("Anita"); tab("blood"); sees("Requests, 1"); press("Give blood to Rukmini Bai"); press("B+"); settle(); snap("j-blood"); press("Close")
+        enter("Dr Meera"); tab("theatre"); sees("Kidney stone removal"); snap("j-theatre")
+        enter("Imran"); tab("rota"); pressLike("Lakshmi"); press("Night"); snap("j-rota"); press("Save"); sees("Rota saved"); tab("setup"); sees("Your hospital is open"); pressLike("Wards and beds"); settle(); snap("j-wards")
+    } }
+}

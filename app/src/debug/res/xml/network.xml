@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only the debug app may talk to a server on your own computer without https. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

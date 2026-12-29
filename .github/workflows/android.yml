@@ -1,0 +1,72 @@
+name: Android app
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "${{ github.workflow }}-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v6
+      # The trial app is signed with a test key. Keeping the same one lets a newer build install over an older one.
+      - uses: actions/cache@v6
+        with: { path: ~/.android/debug.keystore, key: test-signing-key }
+      - name: Test, check and build
+        run: ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleTrial --stacktrace
+      - run: cp app/build/outputs/apk/trial/app-trial.apk SevaCare.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: SevaCare-apk, path: SevaCare.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: reports, path: app/build/reports }
+
+  # Installs the finished app on an emulator and uses it, the way a person would.
+  phone:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [26, 35] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: SevaCare-apk }
+      - name: Let the emulator use hardware speed
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: python3 tools/smoke.py SevaCare.apk smoke
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "phone-android-${{ matrix.api }}", path: smoke }
+
+  # Puts the app where anyone who can open this repository can download it.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, phone]
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: got }
+      - run: |
+          for d in got/phone-*; do (cd "$d" && zip -qr "../../$(basename "$d")-screenshots.zip" .); done
+          mv got/SevaCare-apk/SevaCare.apk .
+          gh release view trial || gh release create trial --target "$GITHUB_SHA" --prerelease --title "SevaCare for Android, trial" --notes "Download **SevaCare.apk** on an Android phone (Android 8 or newer) and open it. It can connect to your hospital's address, or show a sample hospital with invented people. This file is replaced after every change that passes its checks."
+          gh release upload trial SevaCare.apk phone-*-screenshots.zip --clobber

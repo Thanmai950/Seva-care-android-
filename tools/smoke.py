@@ -1,0 +1,54 @@
+"""Uses the installed app on a phone or emulator: opens the sample hospital, signs in as several people and looks around.
+Run: python3 tools/smoke.py SevaCare.apk <folder for screenshots>"""
+import os, re, subprocess, sys, time
+import xml.etree.ElementTree as ET
+
+apk, shots = sys.argv[1], sys.argv[2]
+APP = "com.sevacare.app.trial"
+os.makedirs(shots, exist_ok=True)
+
+def adb(*a, **k): return subprocess.run(["adb", *a], capture_output=True, timeout=180, **k)
+def nodes():
+    for _ in range(5):
+        adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
+        text = adb("exec-out", "cat", "/sdcard/ui.xml").stdout.decode("utf8", "replace")
+        try: return list(ET.fromstring(text).iter("node"))
+        except ET.ParseError: time.sleep(1)
+    return []
+def words(n): return (n.get("text") or n.get("content-desc") or "").strip()
+def shot(name): open(f"{shots}/{name}.png", "wb").write(adb("exec-out", "screencap", "-p").stdout)
+def fail(why):
+    shot("fail"); open(f"{shots}/log.txt", "wb").write(adb("logcat", "-d").stdout)
+    print("\n".join(l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E", "chromium:I").stdout.decode("utf8", "replace").splitlines()[-60:]))
+    sys.exit(f"FAIL {why}\nOn screen: {[words(n) for n in nodes() if words(n)]}")
+def find(want, wait=60, scroll=False):
+    end = time.time() + wait
+    while time.time() < end:
+        all_ = nodes()
+        # An emulator that is still starting may say that some other app is slow.
+        for n in all_:
+            if words(n) in ("Wait", "Close app"): tap(n); break
+        hits = [n for n in all_ if re.search(want, words(n))]
+        if hits: return hits[0]
+        if scroll: adb("shell", "input", "swipe", "500", "1500", "500", "800", "300")
+        time.sleep(1)
+    fail(f"not found: {want}")
+def tap(n):
+    x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(1.5)
+def press(want, **k): tap(find(want, **k)); print("ok  pressed", want)
+def sees(want, **k): find(want, **k); print("ok  sees", want)
+def person(name, first):
+    press(r"^Sign in$"); press("^" + name, scroll=True); sees(first)
+    if any(words(n) == "Got it" for n in nodes()): press("^Got it$")
+def leave(): press("^(Your account|Menu)$"); press("^Sign out$", scroll=True)
+
+out = adb("install", "-r", "-g", apk).stdout.decode(); print(out.strip())
+if "Success" not in out: sys.exit("The app did not install")
+adb("logcat", "-c"); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity")
+sees("Which hospital"); shot("01-start"); press("Try the sample hospital"); sees("Rekha Hospital"); shot("02-welcome")
+person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$"); sees("Total bill"); shot("04-family-bill"); press("^Help$"); sees("Call the nurse"); shot("05-family-help"); leave()
+person("Lakshmi", "Gopal Hegde"); shot("06-nurse"); press("Gopal Hegde"); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); adb("shell", "input", "keyevent", "BACK"); time.sleep(1); leave()
+person("Raghunath", "Beds in use"); shot("09-chairman"); press("^Reports$"); sees("Money received"); shot("10-reports"); leave()
+press("^Sign in$"); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")
+if not adb("shell", "pidof", APP).stdout.strip(): fail("the app stopped")
+print("The app works on Android", adb("shell", "getprop", "ro.build.version.release").stdout.decode().strip())
