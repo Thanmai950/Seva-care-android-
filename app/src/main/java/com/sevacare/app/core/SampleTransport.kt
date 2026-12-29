@@ -10,6 +10,7 @@ import android.webkit.WebViewClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
@@ -48,7 +49,8 @@ class SampleTransport(private val context: Context) : Transport {
         }
     }
     private suspend fun ask(what: JsonObject): JsonElement {
-        val view = page(); ready.await()
+        val view = page()
+        withTimeoutOrNull(20_000) { ready.await() } ?: throw ApiError("old_phone", "The sample hospital needs a newer Android System WebView. Update it in the Play Store, then try again")
         val id = count.incrementAndGet(); val answer = CompletableDeferred<String>(); waiting[id] = answer
         withContext(Dispatchers.Main) { view.evaluateJavascript("hospital.ask($id, ${what})", null) }
         val out = Json.parseToJsonElement(answer.await()).jsonObject
