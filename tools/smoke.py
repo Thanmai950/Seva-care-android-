@@ -52,7 +52,7 @@ if words(find("Rekha Hospital|newer Android System WebView")) != "Rekha Hospital
     shot("02-old-webview"); print("The app starts, and explains that this phone needs a newer WebView for the sample hospital"); sys.exit()
 sees("Rekha Hospital"); shot("02-welcome")
 person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$"); sees("Total bill"); shot("04-family-bill"); press("^Help$"); sees("Call the nurse"); shot("05-family-help"); leave()
-person("Lakshmi", "Gopal Hegde"); shot("06-nurse"); press("Gopal Hegde"); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); adb("shell", "input", "keyevent", "BACK"); time.sleep(1); leave()
+person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); adb("shell", "input", "keyevent", "BACK"); time.sleep(1); leave()
 person("Raghunath", "Beds in use"); shot("09-chairman"); press("^Reports$"); sees("Money received"); shot("10-reports"); leave()
 press("^Sign in$"); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")
 if not adb("shell", "pidof", APP).stdout.strip(): fail("the app stopped")
