@@ -39,6 +39,7 @@ fun Timeline(items: List<Row>, edit: Boolean = false, photo: (String) -> Unit = 
                     T(name, w = 6); x["detail"]?.let { T(it) }; Small(join(app.t("k_${x["kind"]}"), fullDate(x.s("day")), x["doctor"]))
                     Beside(6) { Icon("home", 14.dp, if (here) C.brandDark else C.ink2); Small(x.s("place"), color = if (here) C.brandDark else C.ink2, w = 5) }
                     if (x.yes("flagged")) Tag("Outside usual range", Tone.Warn, "alert")
+                    if (x["sentBy"] != null) Tag(app.t("sentBy"), Tone.Good, "check")
                     if (x["photoId"] != null || (edit && !here)) Wrap { x["photoId"]?.let { p -> Btn("View", Look.Quiet, "camera", a11y = "View $name") { photo(p) } }; if (edit && !here) Sure("Remove", "Yes, remove it", Look.Quiet, a11y = "Remove $name") { remove(x.id) } }
                 }
             }
@@ -53,11 +54,11 @@ fun Life(patientId: String) {
     Show(got) { x -> val p = x.row("patient")!!; Stack(16) {
         Card { Across { Face(p.s("name"), 58.dp); Grow { T(p.s("name"), size = S.lead, w = 6); Small(app.t("lifeHint", "x" to x["places"])) } }
             Wrap { p["dob"]?.let { Tag(fullDate(it), icon = "calendar") }; p["blood"]?.let { Tag(it, Tone.Bad, "blood") }; p.texts("allergies").forEach { Tag("Allergic to $it", Tone.Warn, "alert") } }
-            Wrap { if (x.yes("canAdd")) Btn(app.t("addRecord"), Look.Plain, "plus") { open = "add" }; if (x.yes("canShare")) Btn(app.t("shareRecord"), icon = "lock") { open = "share" } } }
+            Wrap { if (x.yes("canBring")) Btn(app.t("bringRecord"), Look.Plain, "home") { open = "bring" }; if (x.yes("canAdd")) Btn(app.t("addRecord"), Look.Plain, "plus") { open = "add" }; if (x.yes("canShare")) Btn(app.t("shareRecord"), icon = "lock") { open = "share" } } }
         Problem(d)
         Card { Timeline(x.rows("items"), x.yes("canShare"), { id -> app.launch { try { view = app.call("docs.get", obj("id" to id)).row() } catch (e: ApiError) { d.error = e.message } } }) { d.run("life.remove", obj("id" to it), "Removed") } }
     } }
-    when (open) { "add" -> Sheet(app.t("addRecord"), { open = null }) { AddRecord(patientId) { open = null } }; "share" -> Sheet(app.t("shareRecord"), { open = null }) { ShareRecord(patientId) } }
+    when (open) { "add" -> Sheet(app.t("addRecord"), { open = null }) { AddRecord(patientId) { open = null } }; "bring" -> Sheet(app.t("bringRecord"), { open = null }) { BringRecord(patientId) { open = null } }; "share" -> Sheet(app.t("shareRecord"), { open = null }) { ShareRecord(patientId) } }
     view?.let { v -> Sheet("Document", { view = null }) { val image = remember(v) { picture(v.s("data")) }; if (image != null) Image(image.asImageBitmap(), "Photo of the paper", Modifier.fillMaxWidth().heightIn(max = 520.dp), contentScale = ContentScale.Fit) else Notice("This paper could not be shown") } }
 }
 
@@ -70,6 +71,22 @@ private fun AddRecord(patientId: String, done: () -> Unit) {
     Field("Name", title, { title = it }, "For example, Typhoid vaccine or Blood sugar test", max = 120); DateField("Date", day, { day = it }, "If you are not sure, choose the closest day", max = today(), typed = true); Field("Hospital or clinic", place, { place = it }, max = 120); Field("Doctor (optional)", doctor, { doctor = it }, max = 80); Field("Details (optional)", detail, { detail = it }, many = true, max = 1000)
     Panel { T(if (photo != null) "Photo added" else "Photo of the paper (optional)", w = 5); Wrap { Btn("Take a photo", Look.Plain, "camera", press = source.take); Btn("Choose a photo", Look.Plain, "file", press = source.pick) } }
     Send(d, "Save", kind != null && title.isNotBlank() && day.isNotEmpty() && place.isNotBlank()) { d.run("life.add", some("patientId" to patientId, "kind" to kind, "title" to title, "day" to day, "place" to place, "doctor" to doctor.ifBlank { null }, "detail" to detail.ifBlank { null }, "photo" to photo?.let { obj("mime" to "image/jpeg", "data" to it) }), "Added to the record") { done() } }
+}
+
+/** Copies the record that another hospital holds, with the code the patient got there. */
+@Composable
+private fun BringRecord(patientId: String, done: () -> Unit) {
+    val app = LocalApp.current; val d = doer(); val got = load("life.others", obj()); var from by remember { mutableStateOf<String?>(null) }; var code by typing(); var made by remember { mutableStateOf<Row?>(null) }
+    made?.let { m ->
+        Panel { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { Tile("check", C.green); T(if (m.n("added") > 0) app.t("brought", "x" to m["added"]) else app.t("broughtNone"), size = S.lead, w = 6, align = TextAlign.Center); Muted(m.s("from"), align = TextAlign.Center); m.texts("allergies").forEach { Tag("Allergic to $it", Tone.Warn, "alert") } } }
+        return Btn(app.t("gotIt"), full = true, press = done)
+    }
+    Show(got) { x -> Stack(16) {
+        Across(top = true) { Tile("home", C.brand); T(app.t("bringWhy"), Modifier.weight(1f)) }
+        Pick(app.t("whichHospital"), x.rows("hospitals").map { it.id to it.s("name") }, from) { from = it }
+        Field(app.t("theirCode"), code, { code = it }, x["sampleCode"]?.let { app.t("sampleCodeHint", "x" to it) }, keys = Keys.Capitals, max = 13)
+        Send(d, app.t("bringNow"), from != null && code.isNotBlank()) { d.run("life.bring", obj("patientId" to patientId, "hospitalId" to from, "code" to code)) { made = it.row() } }
+    } }
 }
 
 /** The patient's yes: for whom, for how long, and who has looked since. */

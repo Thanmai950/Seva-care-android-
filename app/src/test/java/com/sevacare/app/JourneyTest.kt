@@ -60,6 +60,7 @@ class JourneyTest {
     } }
     @Test fun `a health record since birth - add, share, open, stop`() { People(rule).run {
         enter("Asha"); app.launch { app.go("care", "life") }; sees("Born"); snap("j-life"); press("Add an old record"); press("Vaccine"); fill("Name", "Typhoid vaccine"); snap("j-add-record"); press("Close")
+        press("Bring from a hospital"); press("City Care Hospital"); fill("Code from that hospital", "11111-11111"); snap("j-bring"); press("Bring my record"); sees("5 records added"); snap("j-brought"); press("Got it"); sees("Sent by the hospital")
         press("Share with a hospital"); fill("Which hospital or doctor?", "Dr Rao, City Clinic"); snap("j-share"); press("Get a code"); settle(); snap("j-code")
         val code = texts().first { Regex("[A-Z0-9]{5}-[A-Z0-9]{5}").matches(it) }; press("Got it"); press("Close")
         pressLike("Your account"); press("Sign out"); press("Open a record"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")

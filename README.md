@@ -44,6 +44,8 @@ Any other number signs in as a new patient.
 
 Under Health, **Since birth** puts vaccines, visits, tests and papers from every hospital on one line. A patient can add old records, and share the record with a doctor elsewhere through a code that ends after 1 hour, 24 hours or 7 days. The patient can stop it at any time. The doctor opens it from the first screen of the app, or at `/record` on the hospital's website.
 
+Hospitals that run SevaCare can also be connected. A patient gets a code at hospital B, types it under **Bring from a hospital** at hospital A, and B's visits, tests, vaccines and allergies are copied into their record at A. The date of birth must match, only connected hospitals can be asked, and B's patient sees who opened the record. In the sample hospital, two invented hospitals can be tried with the code 11111-11111.
+
 ## Build it yourself
 
 You need Java 21 and the Android SDK (Android Studio brings both).
