@@ -9,7 +9,7 @@ The phone and tablet app of SevaCare, a hospital ERP for everyone from patients 
 
 GitHub builds it after every change. Download **SevaCare.apk** from the [trial release](https://github.com/Thanmai950/Seva-care-android-/releases/tag/trial) on an Android phone (Android 8 or newer) and open it. Android asks once to allow installing from your browser.
 
-On first start, type your hospital's web address, or choose **Try the sample hospital**. The sample runs inside the phone with invented people, and starts fresh each time.
+On first start, type your hospital's web address, or choose **Try the sample hospital**. The sample runs inside the phone with invented people, and starts fresh each time. To try the app with a server on your own computer, use its address on the same Wi-Fi, such as `http://192.168.1.5:4000`; only the trial app allows an address without https.
 
 ## Build it yourself
 

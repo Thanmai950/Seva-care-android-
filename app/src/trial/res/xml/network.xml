@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only this build may reach a server on your own desk without HTTPS. The release app never does. -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>
