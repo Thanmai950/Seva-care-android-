@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
@@ -27,8 +28,8 @@ import com.sevacare.app.core.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(heading: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 560.dp, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
-        CompositionLocalProvider(LocalRoom provides 520.dp) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 560.dp, shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
+        CompositionLocalProvider(LocalRoom provides 520.dp, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) { T(heading, Modifier.weight(1f), S.lead, 6, heading = true); IconBtn("close", "Close", press = close) }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp), content = content)
         }

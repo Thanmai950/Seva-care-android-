@@ -38,7 +38,7 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
     val status = when (b["insurerStatus"]) { "estimate" -> app.t("estimate") to Tone.Warn; "confirmed" -> app.t("confirmed") to Tone.Good; "rejected" -> app.t("rejectedByInsurer") to Tone.Bad; else -> null }
     fun pay(s: Row?) { share = s; open = "pay" }
     Page(if (x.row("access")!!.yes("family")) app.t("bill") else patient.s("name"), back, aside = if (b.rows("lines").isNotEmpty()) ({ PaperButton(visitId, "bill", app.t("printBill")) }) else null) { Columns({
-        Stack {
+        Card {
             Ends { Column { Muted(app.t("total")); T(rupees(b.n("total")), size = S.head, w = 6) }; status?.let { Tag(it.first, it.second) } }
             if (policy != null) SplitBar(b.n("insurer"), b.n("you"))
             Stack(4) { Amount(app.t("paidSoFar"), rupees(b.n("paid"))); Across { T(if (due < 0) "The hospital owes you" else app.t("toPay"), Modifier.weight(1f), S.lead, 6); T(rupees(kotlin.math.abs(due)), size = S.title, w = 6) } }

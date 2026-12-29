@@ -28,7 +28,7 @@ fun JourneyLine(steps: List<Row>) {
     val past = steps.filter { it["status"] == "done" }.sortedBy { it.n("done_at") }
     val fold = past.size > 3 && past.size < steps.size
     val list = (if (fold && !all) past.takeLast(1) else past) + steps.filter { it["status"] == "active" } + steps.filter { it["status"] == "waiting" }
-    fun color(x: Row) = if (x["status"] == "waiting") C.hair else C.of(x["holder"])
+    fun color(x: Row) = if (x["status"] == "waiting") C.rail else C.of(x["holder"])
     val stations = list.mapIndexed { i, x -> Station(x, color(x), list.getOrNull(i - 1)?.let(::color), x["status"] != "done", i > 0 && x["status"] != "done" && list[i - 1]["status"] == "done") }
     Column {
         if (fold) Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { all = !all }.padding(start = 58.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("check", 18.dp, C.good); T(app.t("stepsDone", "x" to past.size), w = 5, color = C.ink2) }
@@ -44,7 +44,7 @@ private fun StationRow(s: Station, last: Boolean) {
             if (s.from != null) if (s.bend) drawPath(Path().apply { moveTo(16 * u, 0f); lineTo(16 * u, 4 * u); lineTo(40 * u, 28 * u); lineTo(40 * u, 38 * u) }, s.from, style = Stroke(8 * u, join = StrokeJoin.Round)) else drawLine(s.from, Offset(cx, 0f), Offset(cx, cy), 8 * u)
             if (!last) drawLine(s.color, Offset(cx, cy), Offset(cx, size.height), 8 * u)
             when (status) {
-                "active" -> { drawCircle(C.plum, 14 * u, Offset(cx, cy)); drawCircle(Color.White, 10 * u, Offset(cx, cy)); drawCircle(s.color, 5.5f * u, Offset(cx, cy)) }
+                "active" -> { drawCircle(C.brand, 14 * u, Offset(cx, cy)); drawCircle(Color.White, 10 * u, Offset(cx, cy)); drawCircle(s.color, 5.5f * u, Offset(cx, cy)) }
                 "waiting" -> { drawCircle(C.soft, 9 * u, Offset(cx, cy)); drawCircle(Color.White, 7 * u, Offset(cx, cy)) }
                 else -> { drawCircle(s.color, 10 * u, Offset(cx, cy)); drawCircle(Color.White, 6 * u, Offset(cx, cy)) }
             }

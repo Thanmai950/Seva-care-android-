@@ -11,6 +11,39 @@ GitHub builds it after every change. Download **SevaCare.apk** from the [trial r
 
 On first start, type your hospital's web address, or choose **Try the sample hospital**. The sample runs inside the phone with invented people, and starts fresh each time. To try the app with a server on your own computer, use its address on the same Wi-Fi, such as `http://192.168.1.5:4000`; only the trial app allows an address without https.
 
+## Sample logins
+
+Everyone in the sample hospital is invented. Sign in with a number below and the OTP **123456**, or choose Password and use **Seva@123**. Both work only when the server runs as the sample hospital, never at a real one.
+
+| Who | Name | Mobile number |
+| --- | --- | --- |
+| Chairman | Raghunath Pai | 90000 00001 |
+| Board member | Sudha Raman | 90000 00002 |
+| Administrator | Imran Sheikh | 90000 00003 |
+| Doctor, surgery | Dr Meera Nair | 90000 00004 |
+| Nurse | Lakshmi Prasad | 90000 00005 |
+| Front desk | Kavya Reddy | 90000 00006 |
+| Billing desk | Joseph Mathew | 90000 00007 |
+| Insurance desk | Neha Kulkarni | 90000 00008 |
+| Pharmacy | Ravi Teja | 90000 00009 |
+| Lab and blood bank | Anita Das | 90000 00010 |
+| Ward support | Manju Gowda | 90000 00011 |
+| Patient, admitted, with insurance | Suresh Kumar | 90000 00012 |
+| Attender, health and bills | Divya Suresh | 90000 00013 |
+| Attender, bills only | Arun Suresh | 90000 00014 |
+| Patient, seeing a doctor today | Asha Menon | 90000 00015 |
+| Doctor, general medicine | Dr Arjun Rao | 90000 00016 |
+| Doctor, children | Dr Fathima Begum | 90000 00017 |
+| Doctor, heart | Dr Vikram Shetty | 90000 00018 |
+| Board member | Zubeda Merchant | 90000 00019 |
+| Board member | Thomas Kurian | 90000 00020 |
+
+Any other number signs in as a new patient.
+
+## A health record since birth
+
+Under Health, **Since birth** puts vaccines, visits, tests and papers from every hospital on one line. A patient can add old records, and share the record with a doctor elsewhere through a code that ends after 1 hour, 24 hours or 7 days. The patient can stop it at any time. The doctor opens it from the first screen of the app, or at `/record` on the hospital's website.
+
 ## Build it yourself
 
 You need Java 21 and the Android SDK (Android Studio brings both).

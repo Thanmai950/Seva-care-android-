@@ -21,7 +21,7 @@ def fail(why):
     shot("fail"); open(f"{shots}/log.txt", "wb").write(adb("logcat", "-d").stdout)
     print("\n".join(l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E", "chromium:I").stdout.decode("utf8", "replace").splitlines()[-60:]))
     sys.exit(f"FAIL {why}\nOn screen: {[words(n) for n in nodes() if words(n)]}")
-def find(want, wait=60, scroll=False):
+def find(want, wait=60, scroll=False, last=False):
     end = time.time() + wait
     while time.time() < end:
         all_ = nodes()
@@ -29,7 +29,7 @@ def find(want, wait=60, scroll=False):
         for n in all_:
             if words(n) in ("Wait", "Close app"): tap(n); break
         hits = [n for n in all_ if re.search(want, words(n))]
-        if hits: return hits[0]
+        if hits: return hits[-1 if last else 0]
         if scroll: adb("shell", "input", "swipe", "500", "1500", "500", "800", "300")
         time.sleep(1)
     fail(f"not found: {want}")
@@ -38,9 +38,9 @@ def tap(n):
 def press(want, **k): tap(find(want, **k)); print("ok  pressed", want)
 def sees(want, **k): find(want, **k); print("ok  sees", want)
 def person(name, first):
-    press(r"^Sign in$"); press("^" + name, scroll=True); sees(first)
+    press(r"^Sign in$"); press("^" + name, scroll=True); sees("^OTP sent"); shot("sign-in"); press(r"^Sign in$", last=True); sees(first)
     if any(words(n) == "Got it" for n in nodes()): press("^Got it$")
-def leave(): press("^(Your account|Menu)$"); press("^Sign out$", scroll=True)
+def leave(): press("^Your account"); press("^Sign out$", scroll=True)
 
 out = adb("install", "-r", "-g", apk).stdout.decode(); print(out.strip())
 if "Success" not in out: sys.exit("The app did not install")

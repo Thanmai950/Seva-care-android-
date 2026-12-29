@@ -37,12 +37,12 @@ fun Setup(id: String?) {
     val ready = x.yes("ready"); val list = stops(x); val next = list.find { !it.done }?.key
     Page(if (ready) "Setup" else "Set up your hospital", narrow = true) {
         if (!ready) Muted("Follow the line. You can stop at any point and come back, and change everything later.")
-        Column {
+        Column(Modifier.fillMaxWidth().lift().padding(16.dp)) {
             list.forEach { s -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 84.dp).clickable(role = Role.Button) { app.go("setup", s.key) }, Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.width(40.dp).fillMaxHeight(), Alignment.TopCenter) { Box(Modifier.width(10.dp).fillMaxHeight().padding(top = 28.dp).background(if (s.done) C.line else C.hair)); Box(Modifier.padding(top = 12.dp).size(32.dp).clip(CircleShape).background(if (s.done) C.line else Color.White).border(if (s.done) 0.dp else 4.dp, if (s.done) C.line else if (s.key == next) C.plum else C.hair, CircleShape), Alignment.Center) { if (s.done) Icon("check", 18.dp) } }
+                Box(Modifier.width(40.dp).fillMaxHeight(), Alignment.TopCenter) { Box(Modifier.width(4.dp).fillMaxHeight().padding(top = 28.dp).background(if (s.done) C.brand else C.hair)); Box(Modifier.padding(top = 12.dp).size(32.dp).clip(CircleShape).background(if (s.done) C.brand else Color.White).border(if (s.done) 0.dp else 4.dp, if (s.done) C.brand else if (s.key == next) C.sun else C.hair, CircleShape), Alignment.Center) { if (s.done) Icon("check", 18.dp, Color.White) } }
                 Column(Modifier.weight(1f).padding(vertical = 12.dp)) { Lead(s.name); Muted(s.note) }; Box(Modifier.padding(top = 18.dp)) { Icon("right", 18.dp, C.ink2) }
             } }
-            Across(Modifier.padding(top = 4.dp), 16) { Canvas(Modifier.size(40.dp)) { val u = density; val p = androidx.compose.ui.graphics.Path().apply { moveTo(4 * u, 40 * u); lineTo(4 * u, 8 * u); lineTo(36 * u, 8 * u); lineTo(36 * u, 40 * u) }; if (ready) drawPath(p, C.line); drawPath(p, C.plum, style = androidx.compose.ui.graphics.drawscope.Stroke(4 * u)) }
+            Across(Modifier.padding(top = 4.dp), 16) { Tile("door", if (ready) C.good else C.brand)
                 Grow(8) { Lead(if (ready) "Your hospital is open" else "Open the doors"); if (ready) Muted("Patients can book on the website and the app.") else Btn("Open for patients", if (next != null && next != "insurers") Look.Plain else Look.Line, busy = d.busy != null) { d.run("setup.finish", done = "Your hospital is open") { app.launch { app.reloadInfo() } } } } }
         }
         Problem(d); if (ready && next != null) Muted("Some stops are still empty. That is fine if you do not need them.")

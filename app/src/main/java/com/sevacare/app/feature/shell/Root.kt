@@ -21,11 +21,11 @@ fun Root() {
     val app = LocalApp.current
     RunClock()
     SevaTheme(app) {
-        Column(Modifier.fillMaxSize().background(Color.White)) {
-            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(C.plum))
+        Column(Modifier.fillMaxSize().background(C.floor)) {
+            Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(C.brand))
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
-                    !app.ready -> Box(Modifier.fillMaxSize().background(C.plum), Alignment.Center) { Mark(64.dp) }
+                    !app.ready -> Box(Modifier.fillMaxSize().background(C.brand), Alignment.Center) { Logo(72.dp) }
                     app.server.isEmpty() -> ChooseHospital()
                     app.me == null -> Welcome()
                     else -> Shell()
@@ -41,12 +41,9 @@ fun Root() {
 private fun ChooseHospital() {
     val app = LocalApp.current; var address by typing(); var error by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
     fun go(to: String) { busy = true; error = null; app.launch { error = app.choose(to); busy = false } }
-    Page(narrow = true) {
-        Beside { Mark(); T("SevaCare", size = S.title, w = 6, heading = true) }
-        Stack(8) { Lead("Which hospital?"); Muted("Ask the front desk for your hospital’s web address. It is the same as its website.") }
-        Field("Hospital’s web address", address, { address = it; error = null }, "For example care.yourhospital.in", Keys.Address)
+    Page(narrow = true, top = { Beside(12) { Logo(); T("SevaCare", size = S.title, w = 8) }; T("Which hospital?", size = S.head, heading = true); Muted("Ask the front desk for your hospital’s web address. It is the same as its website.") }) { Card { Field("Hospital’s web address", address, { address = it; error = null }, "For example care.yourhospital.in", Keys.Address)
         error?.let { Notice(it) }
-        Btn("Continue", on = address.isNotBlank() && !busy, busy = busy, full = true) { go(address) }
-        if (BuildConfig.SAMPLE) Panel { T("Just looking?", w = 6); Muted("Try every role at a sample hospital inside this app. Its people and prices are invented, and it starts fresh each time."); Btn("Try the sample hospital", Look.Line, on = !busy) { go(Session.SAMPLE) } }
+        Btn("Continue", on = address.isNotBlank() && !busy, busy = busy, full = true) { go(address) } }
+        if (BuildConfig.SAMPLE) Card { Tile("family"); Lead("Just looking?"); Muted("Try every role at a sample hospital inside this app. Its people and prices are invented, and it starts fresh each time."); Btn("Try the sample hospital", Look.Line, on = !busy) { go(Session.SAMPLE) } }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
+import com.sevacare.app.feature.life.Life
 import com.sevacare.app.feature.billing.AddCharge
 import com.sevacare.app.feature.blood.*
 import com.sevacare.app.feature.insurance.Papers
@@ -23,15 +24,15 @@ private val SHEET = mapOf("vitals" to "Readings", "note" to "Note", "medicine" t
 /** One patient's chart. Doctors and nurses see the same page with their own buttons. */
 @Composable
 fun Chart(visitId: String, back: (() -> Unit)?) {
-    val app = LocalApp.current; val got = load("chart", obj("visitId" to visitId)); val d = doer(); var open by remember { mutableStateOf<String?>(null) }
+    val app = LocalApp.current; val got = load("chart", obj("visitId" to visitId)); val d = doer(); var open by remember { mutableStateOf<String?>(null) }; var whole by remember { mutableStateOf(false) }
+    if (whole) got.row?.row("visit")?.row("patient")?.let { p -> androidx.activity.compose.BackHandler { whole = false }; return Page(p.s("name"), { whole = false }, true) { Life(p.id) } }
     val x = got.row ?: return Page("Patient", back) { Loading(got.error) }
     val v = x.row("visit")!!; val p = v.row("patient")!!; val doc = app.role == "doctor"; val live = !v.yes("ended"); val active = live && !v.yes("locked"); val opd = v["kind"] == "opd"; val status = v.s("status"); val bed = v.row("bed"); val allergies = p.texts("allergies")
     val sent = app.waiting.filter { it.failed == null }.map { it to Row(it.input) }; val unsent = sent.filter { it.second["visitId"] == visitId }; val on = mapOf("visitId" to visitId).toList().toTypedArray()
     fun start(o: String) { d.error = null; open = o }; val close = { open = null }
-    Page {
-        Stack(8) {
-            Beside(4) { back?.let { IconBtn("back", "Back to patients", press = it) }; T(p.s("name"), size = S.title, w = 6, heading = true) }
-            Muted("${join(age(p["dob"])?.let { "$it years" }, p["sex"], p["uhid"])}${x["blood"]?.let { ", blood group $it" } ?: ""}. ${if (bed != null) "${bed["ward"]}, ${bed["number"]}" else "Token ${v["token"]}"}. ${v.s("reason")}")
+    Page(top = { Across { back?.let { IconBtn("back", "Back to patients", if (wideScreen) C.ink else Color.White, press = it) }; Face(p.s("name"), 58.dp); Grow { T(p.s("name"), size = S.title, w = 6, heading = true); Small(join(age(p["dob"])?.let { "$it years" }, p["sex"], p["uhid"])) } } }) {
+        Card {
+            T("${if (bed != null) "${bed["ward"]}, ${bed["number"]}" else "Token ${v["token"]}"}. ${v.s("reason")}", w = 5); x["blood"]?.let { Tag("Blood group $it", Tone.Bad, "blood") }
             if (allergies.isNotEmpty()) Notice("Allergic to ${allergies.joinToString(", ")}") else Small("No known allergies recorded")
             if (live) Btn(if (doc) "Correct allergies or blood group" else "Correct allergies", Look.Quiet, "edit") { start("allergy") }
         }
@@ -63,6 +64,7 @@ fun Chart(visitId: String, back: (() -> Unit)?) {
             x.rows("notes").takeIf { it.isNotEmpty() }?.let { Section("Notes") { it.forEach { n -> Panel { T(n.s("text")); Ends { Small("${n["by"]}, ${dayTime(n.n("created_at"))}"); val shared = n.yes("shared"); Tag(if (shared) "Family sees this" else "Staff only", icon = if (shared) "family" else "lock") } } } } }
             x.rows("blood_requests").takeIf { it.isNotEmpty() }?.let { Section("Blood") { it.forEach { r -> val s = r["status"]; Across { Grow { T("${r["units"]} × ${PART[r["part"]]?.lowercase()}", w = 5); Small("${r["reason"]}, ${dayTime(r.n("created_at"))}") }; Tag(if (s == "issued") "${r["issued"] ?: r["units"]} given" else if (s == "open") "Waiting" else "Cancelled", if (s == "issued") Tone.Good else if (s == "open") Tone.Warn else Tone.Plain) } } } }
             x.row("summary")?.get("diagnosis")?.let { Section("What was found") { T(it) } }
+            Section("Health since birth") { Muted("Visits, tests, vaccines and papers from every hospital this patient has added."); Btn("Open the full record", Look.Plain, "care") { whole = true } }
             Section("Old reports") { Papers(p.id, listOf("old_report")) }
             x.rows("past").takeIf { it.isNotEmpty() }?.let { list -> Section("Earlier visits") { x.row("current")?.id?.takeIf { it != visitId }?.let { Btn("Back to the current visit", Look.Line) { app.go("patients", it) } }; Rows(list) { a -> Go(dateLabel(a.s("date")), a["reason"] ?: "No reason given") { app.go("patients", a.id) } } } }
         })
@@ -77,8 +79,8 @@ fun Chart(visitId: String, back: (() -> Unit)?) {
 private fun LatestReadings(rows: List<Row>) {
     if (rows.isEmpty()) return; val first = rows.first().n("created_at")
     fun last(k: String) = rows.firstOrNull { it[k] != null }
-    Section("Readings", { Small(dayTime(first)) }) { Wrap(24) {
-        @Composable fun one(name: String, k: String, show: (Row) -> String, bad: (Double) -> Boolean) = last(k)?.let { r -> Figure(name, show(r), bad(r.dec(k)!!), dayTime(r.n("created_at")).takeIf { r.n("created_at") != first }) }
+    Section("Readings", { Small(dayTime(first)) }) { Reads {
+        fun one(name: String, k: String, show: (Row) -> String, bad: (Double) -> Boolean) = last(k)?.let { r -> add(name, show(r), bad(r.dec(k)!!), dayTime(r.n("created_at")).takeIf { r.n("created_at") != first }) }
         one("Blood pressure", "sys", { "${it["sys"]}/${it["dia"] ?: "–"}" }) { it > 160 || it < 95 }; one("Pulse", "pulse", { it.s("pulse") }) { it > 110 || it < 50 }; one("Oxygen", "spo2", { "${it["spo2"]}%" }) { it < 94 }; one("Temperature", "temp", { "%.1f °C".format(Locale.ENGLISH, it.dec("temp")) }) { it >= 38 }; one("Pain", "pain", { "${it["pain"]}/10" }) { it >= 7 }
     } }
 }
@@ -94,7 +96,7 @@ private fun Doses(x: Row, sent: List<String?>, doc: Boolean, d: Doer) {
 @Composable
 private fun OrderRow(o: Row, canStop: Boolean, d: Doer) = Stack(8, Modifier.padding(vertical = 10.dp)) {
     val i = o.row("details") ?: Row(NOTHING); val medicine = o["kind"] == "medicine"; val status = o["status"]; val bad = o.yes("flagged"); val outside = i.yes("outside")
-    Across { Icon(if (medicine) "pill" else "lab", 20.dp, C.ink2); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) "Outside range" else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> "In the lab"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
+    Across { Tile(if (medicine) "pill" else "lab", if (medicine) C.pink else C.violet); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) "Outside range" else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> "In the lab"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
     if (medicine) Small("${i["dose"]} at ${i.texts("times").joinToString(", ")} for ${i["days"]} days" + (if (outside) ". Bought from any pharmacy" else "") + (i["allergyReason"]?.let { ". Given despite allergy: $it" } ?: "")); o["result"]?.let { T(it) }
     if (canStop && (status == "open" || (status == "done" && outside))) Sure("Stop this order", "Yes, stop ${o["name"]}", Look.Quiet, busy = d.busy == o.id, a11y = "Stop this order: ${o["name"]}") { d.run("order.cancel", obj("id" to o.id), "Stopped", o.id) }
 }

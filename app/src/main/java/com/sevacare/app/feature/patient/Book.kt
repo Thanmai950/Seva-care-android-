@@ -15,8 +15,8 @@ import com.sevacare.app.ui.*
 
 /** Choose a doctor, then one of that doctor's free days. Also moves a booking to another day. */
 @Composable
-fun Book(patientId: String, moving: Row? = null, done: () -> Unit) {
-    val app = LocalApp.current; val d = doer(); var reason by typing(); var doctor by remember { mutableStateOf(moving?.row("doctor")?.get("id")) }; var wanted by remember { mutableStateOf(moving?.get("date") ?: today()) }
+fun Book(patientId: String, moving: Row? = null, start: String? = null, done: () -> Unit) {
+    val app = LocalApp.current; val d = doer(); var reason by typing(); var doctor by remember { mutableStateOf(start ?: moving?.row("doctor")?.get("id")) }; var wanted by remember { mutableStateOf(moving?.get("date") ?: today()) }
     val doctors = app.info?.rows("doctors") ?: emptyList(); val days = load("doctor.days", doctor?.let { obj("doctorId" to it) })
     val open = days.rows.filter { it.yes("open") }.take(7).map { it.s("day") to if (it["day"] == today()) "Today" else dateLabel(it.s("day")) }
     val day = open.find { it.first == wanted }?.first ?: open.firstOrNull()?.first; val same = moving != null && day == moving["date"] && doctor == moving.row("doctor")?.get("id")

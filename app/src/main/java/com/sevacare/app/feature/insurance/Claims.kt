@@ -29,7 +29,7 @@ fun Claims(id: String?) {
 }
 @Composable
 private fun ClaimCard(c: Row, group: String, open: () -> Unit) = Card(press = open) {
-    Across { T(c.row("visit")?.row("patient")?.s("name") ?: "", Modifier.weight(1f), w = 6); c.num("clock_at")?.let { Wait(it, c.num("clock_min")) } }; Small(c.s("insurer"))
+    Across { Face(c.row("visit")?.row("patient")?.s("name") ?: "", 44.dp); T(c.row("visit")?.row("patient")?.s("name") ?: "", Modifier.weight(1f), w = 6); c.num("clock_at")?.let { Wait(it, c.num("clock_min")) } }; Small(c.s("insurer"))
     Ends { Wrap { if (c["query"] != null) Tag("Reply to a question", Tone.Warn, "alert") else Tag(STAGE[c["stage"]]?.first ?: "", if (c["stage"] == "rejected") Tone.Bad else if (group == "done") Tone.Good else Tone.Plain); val missing = c.texts("missing").size; if (c["ask"] != null) Tag("Family asked", icon = "family") else if (group == "todo" && missing > 0) Tag("$missing missing", Tone.Warn, "file") }
         T(rupees(listOf("final_ok", "final_asked", "pre_ok", "asked", "expected").firstNotNullOfOrNull { c.num(it) } ?: 0), w = 6) }
 }

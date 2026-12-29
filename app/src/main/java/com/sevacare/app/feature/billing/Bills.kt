@@ -30,7 +30,7 @@ fun Bills(id: String?) {
         if (all.size > 6) Search(q, { q = it }, "Find a bill", "Name, bed or hospital number"); if (all.isEmpty()) Empty("No open bills")
         val list = all.filter { val p = it.row("patient"); matches(q, p?.get("name"), p?.get("uhid"), it.row("bed")?.get("number")) }.sortedBy(::rank)
         Rows(list) { v -> val p = v.row("patient")!!; val due = v.n("due")
-            @Composable fun who(m: Modifier) = Column(m) { T(p.s("name"), w = 6); Small("${v.row("bed")?.get("number") ?: "Token ${v["token"]}"}, ${p["uhid"]}") }
+            @Composable fun who(m: Modifier) = Row(m, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Face(p.s("name"), 44.dp); Column { T(p.s("name"), w = 6); Small("${v.row("bed")?.get("number") ?: "Token ${v["token"]}"}, ${p["uhid"]}") } }
             @Composable fun state(m: Modifier) = Box(m) { if (v.yes("ended")) Tag("Paid and closed", Tone.Good, "check") else Waiting(v.rows("waiting")) }
             @Composable fun money(m: Modifier) = Row(m, Arrangement.SpaceBetween) { Column { Small("Total"); T(rupees(v.n("total"))) }; Column(horizontalAlignment = Alignment.End) { Small(if (due < 0) "Advance held" else "Left to pay"); T(rupees(kotlin.math.abs(due)), w = 6) } }
             val open = Modifier.clickable(role = Role.Button) { app.go("bills", v.id) }.padding(vertical = 12.dp)

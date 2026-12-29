@@ -29,7 +29,7 @@ fun Theatre() {
 @Composable
 private fun Operation(o: Row, hands: Boolean, d: Doer) {
     val app = LocalApp.current; val status = o["status"]; val running = status == "running"; val checks = o.texts("checks"); val p = o.row("patient"); val allergies = p?.texts("allergies") ?: emptyList(); val id = obj("id" to o.id)
-    Card(if (running) C.plum else C.hair, running) {
+    Card(if (running) C.brand else C.hair, running) {
         Across { T("${clockTime(o.n("start_at"))}, ${o["minutes"]} min", Modifier.weight(1f), w = 6); if (running) Wait(o.n("began_at"), o.n("minutes")) else if (status == "done") Tag("Finished", Tone.Good) else Tag("Planned") }
         Column { Lead(o.s("name")); T(join(p?.get("name"), o["bed"])); Small(o.s("doctor")); if (allergies.isNotEmpty()) Small("Allergic to ${allergies.joinToString(", ")}", color = C.bad, w = 5) }
         if (hands && status == "planned") {

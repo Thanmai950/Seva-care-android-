@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 fun SplitBar(insurer: Long, you: Long) {
     val app = LocalApp.current
     Stack(8) {
-        Row(Modifier.fillMaxWidth().height(20.dp), Arrangement.spacedBy(2.dp)) { if (insurer > 0) Box(Modifier.weight(insurer.toFloat()).fillMaxHeight().background(C.insurer, RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp))); if (you > 0) Box(Modifier.weight(you.toFloat()).fillMaxHeight().background(C.line, RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp))) }
+        Row(Modifier.fillMaxWidth().height(18.dp), Arrangement.spacedBy(2.dp)) { if (insurer > 0) Box(Modifier.weight(insurer.toFloat()).fillMaxHeight().background(C.insurer, RoundedCornerShape(topStart = 9.dp, bottomStart = 9.dp))); if (you > 0) Box(Modifier.weight(you.toFloat()).fillMaxHeight().background(C.sea, RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp))) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Column { Beside { Dot("insurance"); Muted(app.t("insurancePays")) }; T(rupees(insurer), w = 6) }; Column(horizontalAlignment = Alignment.End) { Beside { Dot("family"); Muted(app.t("youPay")) }; T(rupees(you), w = 6) } }
     }
 }
@@ -52,7 +52,7 @@ fun Split(x: Row, visitId: String, done: () -> Unit) {
         fun part(id: String): Long? { val i = chosen.indexOf(id); val each = due / maxOf(1, chosen.size) / 100 * 100; return if (i < 0) null else if (i == chosen.lastIndex) due - each * i else each }
         Stack {
             Muted("${rupees(due)} is shared equally between the people you choose. Each one sees and pays their own share.")
-            people.forEach { (id, name) -> val mine = part(id); Card(if (mine != null) C.plum else C.hair, mine != null, press = { picked = if (id in chosen) chosen - id else chosen + id }, modifier = Modifier.semantics(true) { toggleableState = androidx.compose.ui.state.ToggleableState(mine != null) }) { Across { Box(Modifier.size(22.dp).background(if (mine != null) C.plum else Color.White, RoundedCornerShape(5.dp)).border(1.5.dp, C.plum, RoundedCornerShape(5.dp)), Alignment.Center) { if (mine != null) Icon("check", 16.dp, Color.White) }; T(name, Modifier.weight(1f), w = 5); T(mine?.let(::rupees) ?: "–") } } }
+            people.forEach { (id, name) -> val mine = part(id); Card(if (mine != null) C.brand else C.hair, mine != null, press = { picked = if (id in chosen) chosen - id else chosen + id }, modifier = Modifier.semantics(true) { toggleableState = androidx.compose.ui.state.ToggleableState(mine != null) }) { Across { Box(Modifier.size(22.dp).background(if (mine != null) C.brand else Color.White, RoundedCornerShape(5.dp)).border(1.5.dp, C.brand, RoundedCornerShape(5.dp)), Alignment.Center) { if (mine != null) Icon("check", 16.dp, Color.White) }; T(name, Modifier.weight(1f), w = 5); T(mine?.let(::rupees) ?: "–") } } }
             if (all.any { !it.yes("can_pay") }) Small("To include someone else, turn on bills for them in Family.")
             Send(d, "Send shares", chosen.isNotEmpty()) { d.run("share.set", obj("visitId" to visitId, "shares" to chosen.map { mapOf("attenderId" to it.ifEmpty { null }, "amount" to part(it)) }), "Shares sent") { done() } }
         }
@@ -63,6 +63,6 @@ fun Split(x: Row, visitId: String, done: () -> Unit) {
 fun Rooms(visitId: String) {
     var days by typing("3"); val got = load("bill.rooms", obj("visitId" to visitId, "days" to days.toInt()))
     Pick("How many more days?", listOf("2" to "2 days", "3" to "3 days", "5" to "5 days"), days) { days = it }
-    ShowList(got) { list -> Stack { list.forEach { r -> val now = r.yes("current"); Card(if (now) C.plum else C.hair, now) { Across { Grow { T(ROOM_NAME[r["category"]] ?: "", w = 6); Small("${rupees(r.n("rate"))} a day. " + if (now) "Your room now" else if (r.n("free") > 0) "${r["free"]} free" else "Full") }; Column(horizontalAlignment = Alignment.End) { Small("You pay"); T(rupees(r.n("you")), size = S.lead, w = 6) } }; SplitBar(r.n("insurer"), r.n("you")) } } } }
+    ShowList(got) { list -> Stack { list.forEach { r -> val now = r.yes("current"); Card(if (now) C.brand else C.hair, now) { Across { Grow { T(ROOM_NAME[r["category"]] ?: "", w = 6); Small("${rupees(r.n("rate"))} a day. " + if (now) "Your room now" else if (r.n("free") > 0) "${r["free"]} free" else "Full") }; Column(horizontalAlignment = Alignment.End) { Small("You pay"); T(rupees(r.n("you")), size = S.lead, w = 6) } }; SplitBar(r.n("insurer"), r.n("you")) } } } }
     Small("An estimate for room, nursing and doctor visits only. A room above your policy’s limit also lowers what the insurer pays for nursing, doctors and surgery. Ask the front desk to move rooms.")
 }

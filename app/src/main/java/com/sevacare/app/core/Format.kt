@@ -20,7 +20,7 @@ private val INDIA: ZoneId = ZoneId.of("Asia/Kolkata")
 private val EN = Locale.ENGLISH
 private fun at(ms: Long): ZonedDateTime = Instant.ofEpochMilli(ms).atZone(INDIA)
 private fun form(p: String) = DateTimeFormatter.ofPattern(p, EN)
-private val CLOCK = form("h:mm a"); private val DAY = form("d MMM"); private val LABEL = form("EEE, d MMM"); private val MONTH = form("MMMM yyyy"); private val SHORT_MONTH = form("MMM yyyy")
+private val CLOCK = form("h:mm a"); private val DAY = form("d MMM"); private val LABEL = form("EEE, d MMM"); private val MONTH = form("MMMM yyyy"); private val FULL = form("d MMM yyyy"); private val SHORT_MONTH = form("MMM yyyy")
 
 /** Digits grouped the Indian way: 12,34,567. */
 fun grouped(n: Long): String { val x = n.toString(); if (x.length <= 3) return x; val head = x.dropLast(3); return head.reversed().chunked(2).joinToString(",").reversed() + "," + x.takeLast(3) }
@@ -41,6 +41,8 @@ fun dayName(ms: Long): String = at(ms).format(DAY)
 fun dayTime(ms: Long): String = "${dayName(ms)}, ${clockTime(ms)}"
 fun isoDay(ms: Long): String = at(ms).toLocalDate().toString()
 fun dateLabel(day: String): String = runCatching { LocalDate.parse(day).format(LABEL) }.getOrDefault(day)
+/** A day with its year, for things that happened long ago. */
+fun fullDate(day: String): String = runCatching { LocalDate.parse(day).format(FULL) }.getOrDefault(day)
 /** The time alone for today, with the date for any other day. */
 fun whenShort(ms: Long, now: Long = System.currentTimeMillis()): String = if (isoDay(ms) == isoDay(now)) clockTime(ms) else dayTime(ms)
 fun age(dob: String?): Int? = dob?.let { runCatching { Period.between(LocalDate.parse(it), LocalDate.now(INDIA)).years.coerceAtLeast(0) }.getOrNull() }

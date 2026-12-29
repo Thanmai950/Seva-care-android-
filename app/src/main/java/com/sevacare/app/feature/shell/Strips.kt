@@ -18,7 +18,7 @@ import com.sevacare.app.shared.STAFF_GUIDE
 private val WORK = mapOf("vitals.add" to "Readings", "note.add" to "Note", "dose.give" to "Dose given", "task.done" to "Task done")
 
 @Composable
-private fun Strip(tone: Tone, icon: String, content: @Composable RowScope.() -> Unit) = Column { Row(Modifier.fillMaxWidth().background(tone.back).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(icon, 20.dp, tone.fore); content() }; Hair() }
+private fun Strip(tone: Tone, icon: String, card: Boolean = false, content: @Composable RowScope.() -> Unit) = CompositionLocalProvider(LocalPale provides true, LocalWall provides false) { Row(Modifier.fillMaxWidth().clip(if (card) CARD else androidx.compose.ui.graphics.RectangleShape).background(tone.back).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(icon, 20.dp, tone.fore); content() } }
 
 /** Says plainly when the screen is old, and what is still waiting to be sent. */
 @Composable
@@ -44,7 +44,7 @@ fun Guide(close: () -> Unit) {
     val lines = when { !h.isStaff -> listOf("g1", "g2", "g3").map { app.t(it) }; h.role == "support" -> listOf("gs1", "gs2", "gs3").map { app.t(it) }; else -> STAFF_GUIDE[h.role] ?: emptyList() }
     Sheet(app.t("howItWorks"), close) {
         Column { lines.forEachIndexed { i, x -> val last = i == lines.lastIndex; Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.width(28.dp).fillMaxHeight(), Alignment.TopCenter) { if (!last) Box(Modifier.width(8.dp).fillMaxHeight().background(C.line)); Box(Modifier.size(28.dp).clip(CircleShape).background(if (last) C.plum else C.line), Alignment.Center) { Small("${i + 1}", color = if (last) Color.White else C.ink, w = 6) } }
+            Box(Modifier.width(28.dp).fillMaxHeight(), Alignment.TopCenter) { if (!last) Box(Modifier.width(3.dp).fillMaxHeight().background(C.rail)); Box(Modifier.size(28.dp).clip(CircleShape).background(if (last) C.sun else C.brand), Alignment.Center) { Small("${i + 1}", color = if (last) C.ink else Color.White, w = 6) } }
             T(x, Modifier.weight(1f).padding(top = 2.dp, bottom = 24.dp))
         } } }
         Btn(app.t("gotIt"), full = true, press = close)
@@ -54,5 +54,5 @@ fun Guide(close: () -> Unit) {
 @Composable
 fun FirstTime(open: () -> Unit) {
     val app = LocalApp.current; val key = app.hat?.let { it.role ?: it.type } ?: return
-    if (key !in app.seenGuide) Strip(Tone.Warn, "help") { T(app.t("newHere"), Modifier.weight(1f).padding(vertical = 8.dp), w = 5, color = Tone.Warn.fore); Btn(app.t("showMe"), Look.Quiet) { app.hideGuide(key); open() }; IconBtn("close", app.t("gotIt")) { app.hideGuide(key) } }
+    if (key !in app.seenGuide) Box(Modifier.fillMaxWidth().background(if (wideScreen) C.floor else C.brand).padding(start = 12.dp, end = 12.dp, top = if (wideScreen) 12.dp else 0.dp, bottom = 8.dp)) { Strip(Tone.Warn, "help", true) { T(app.t("newHere"), Modifier.weight(1f).padding(vertical = 8.dp), w = 5, color = Tone.Warn.fore); Btn(app.t("showMe"), Look.Quiet) { app.hideGuide(key); open() }; IconBtn("close", app.t("gotIt")) { app.hideGuide(key) } } }
 }

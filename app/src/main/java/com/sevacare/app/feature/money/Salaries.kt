@@ -22,7 +22,7 @@ private fun days(x: String?) = "$x ${if (x == "1") "day" else "days"}"
 fun Salaries() {
     val app = LocalApp.current; val now = today().take(7); var month by typing(now); val got = load("pay.month", obj("month" to month)); val d = doer(); var who by remember { mutableStateOf<Row?>(null) }; var q by typing(); val admin = app.role == "admin"; val of = obj("month" to month)
     Page("Salaries", narrow = true, aside = { Stepper("Month", monthName(month), month >= now) { month = monthPlus(month, it.toLong()) } }) { Show(got) { x -> val all = x.rows("list"); val status = x.s("status"); val total = rupees(x.n("total")); val draft = admin && status == "draft"; val without = x.texts("without"); val top = x.yes("needsChairman")
-        if (all.isNotEmpty()) Panel {
+        if (all.isNotEmpty()) Card {
             Ends { Column { Muted("${plural(all.size, "person", "people")}, in all"); T(total, size = S.head, w = 6) }; SAYS[status]?.let { Tag(it.first, it.second) } }
             if (draft) { Sure(if (top) "Send to the chairman" else "Close this month", "Yes, $total is right", busy = d.busy == "pay.close") { d.run("pay.close", of, if (top) "Sent to the chairman" else "Closed. You can pay now") }; Small("Check leave and unpaid days first. After this, the figures cannot change unless the chairman declines.") }
             if (!admin && status == "waiting") Btn("Decide in Approvals") { app.go("approvals") }
@@ -30,7 +30,7 @@ fun Salaries() {
         } else Empty("Set each person’s monthly salary first. Then this page works out the month for you", "wallet")
         Problem(d); if (all.size > 8) Search(q, { q = it }, "Find a person")
         Rows(all.filter { matches(q, it["name"], ROLE_NAME[it["role"]]) }) { p -> val changes = join(p["unpaid_days"]?.takeIf { it != "0" }?.let { "${days(it)} unpaid" }, p.n("extra").takeIf { it > 0 }?.let { "${rupees(it)} added" }, p.n("cut").takeIf { it > 0 }?.let { "${rupees(it)} taken off" })
-            Item(if (draft) ({ who = p }) else null) { Grow { T(p.s("name"), w = 6); Small("${ROLE_NAME[p["role"]]}. ${if (p.n("duty") > 0) "On duty ${days(p["duty"])}" else "No duty recorded"}" + if (p.n("leave") > 0) ", ${days(p["leave"])} leave" else ""); if (changes.isNotEmpty()) Small(changes, color = C.ink) }; T(rupees(p.n("net")), w = 6); if (draft) Icon("right", 18.dp, C.ink2) } }
+            Item(if (draft) ({ who = p }) else null) { Face(p.s("name"), 44.dp); Grow { T(p.s("name"), w = 6); Small("${ROLE_NAME[p["role"]]}. ${if (p.n("duty") > 0) "On duty ${days(p["duty"])}" else "No duty recorded"}" + if (p.n("leave") > 0) ", ${days(p["leave"])} leave" else ""); if (changes.isNotEmpty()) Small(changes, color = C.ink) }; T(rupees(p.n("net")), w = 6); if (draft) Icon("right", 18.dp, C.ink2) } }
         if (without.isNotEmpty() && status == "draft") { Notice((if (without.size > 4) "${without.size} people have" else without.joinToString(", ") + if (without.size == 1) " has" else " have") + " no salary set, so they are not on this list.", Tone.Warn); Btn("Set salaries in Staff", Look.Plain) { app.go("staff") } }
     } }
     who?.let { p -> Sheet(p.s("name"), { who = null }) { PayEdit(p, month, got.row?.n("days") ?: 30) { who = null } } }

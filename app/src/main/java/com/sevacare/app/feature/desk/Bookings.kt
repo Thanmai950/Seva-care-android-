@@ -34,6 +34,6 @@ fun Bookings() {
 @Composable
 private fun Booking(b: Row, d: Doer, move: () -> Unit) {
     val context = LocalContext.current; val p = b.row("patient")!!; val name = p.s("name")
-    Ends(Modifier.padding(vertical = 10.dp)) { Column { T("${b["token"]}. $name", w = 6); Small((if (b.yes("away")) dateLabel(b.s("date")) + ". " else "") + listOfNotNull(b.row("doctor")?.get("name"), b["reason"]).joinToString(". ")) }
-        Beside { p["phone"]?.let { IconBtn("phone", "Call $name", C.plum) { dial(context, it) } }; Btn("Move", Look.Quiet, a11y = "Move booking for $name", press = move); Sure("Cancel", "Yes, cancel it", Look.Quiet, busy = d.busy == b.id, a11y = "Cancel booking for $name") { d.run("visit.cancel", obj("visitId" to b.id), "Booking cancelled", b.id) } } }
+    Ends(Modifier.padding(vertical = 10.dp)) { Beside(12) { Face(name, 44.dp); Column(Modifier.weight(1f, false)) { T("${b["token"]}. $name", w = 6); Small((if (b.yes("away")) dateLabel(b.s("date")) + ". " else "") + listOfNotNull(b.row("doctor")?.get("name"), b["reason"]).joinToString(". ")) } }
+        Beside { p["phone"]?.let { IconBtn("phone", "Call $name", C.brand) { dial(context, it) } }; Btn("Move", Look.Quiet, a11y = "Move booking for $name", press = move); Sure("Cancel", "Yes, cancel it", Look.Quiet, busy = d.busy == b.id, a11y = "Cancel booking for $name") { d.run("visit.cancel", obj("visitId" to b.id), "Booking cancelled", b.id) } } }
 }

@@ -19,7 +19,7 @@ fun Insurers(back: (() -> Unit)? = null) {
     val got = load("insurers.list"); var edit by remember { mutableStateOf<Row?>(null) }
     Page("Insurers", back, true, { Btn("Add insurer", icon = "plus") { edit = Row(NOTHING) } }) {
         Muted("Companies you take cashless patients from. The front desk picks from this list, and each claim shows which papers are missing.")
-        ShowList(got) { list -> if (list.isEmpty()) Empty("No insurers yet", "shield") else Rows(list) { x -> Go(x.s("name"), (x["tpa"]?.let { "Through $it. " } ?: "") + "Needs ${paperList(x.texts("papers")).ifEmpty { "no papers" }}") { edit = x } } }
+        ShowList(got) { list -> if (list.isEmpty()) Empty("No insurers yet", "shield") else Rows(list) { x -> Go(x.s("name"), (x["tpa"]?.let { "Through $it. " } ?: "") + "Needs ${paperList(x.texts("papers")).ifEmpty { "no papers" }}", before = { Tile("shield", C.insurer) }) { edit = x } } }
     }
     edit?.let { x -> Sheet(if (x["id"] != null) "Insurer" else "Add insurer", { edit = null }) { InsurerForm(x) { edit = null } } }
 }

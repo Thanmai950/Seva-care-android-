@@ -25,12 +25,12 @@ fun FrontDesk() {
     Page("Front desk", aside = { if (app.has("wards")) Btn("Emergency", Look.Danger, "alert") { open = "emergency" }; Btn("Check a pass", Look.Plain, "shield") { open = "pass" }; Btn("New patient", icon = "plus") { d.error = null; open = "new" } }) { Show(got) { x ->
         val opd = x.rows("opd"); val coming = opd.filter { it["status"] == "booked" }; val here = opd.filter { it["status"] !in listOf("booked", "ended") }; val ipd = x.rows("ipd")
         Search(q, { q = it }, "Find a patient", "Name, phone number or hospital number")
-        if (found.data != null) { if (found.rows.isEmpty()) Muted("No match. Register them as a new patient") else Rows(found.rows) { p -> Go(p.s("name"), join(p["uhid"], p["phone"])) { pick = p } } }
+        if (found.data != null) { if (found.rows.isEmpty()) Muted("No match. Register them as a new patient") else Rows(found.rows) { p -> Go(p.s("name"), join(p["uhid"], p["phone"]), before = { Face(p.s("name"), 44.dp) }) { pick = p } } }
         if (open == null) Problem(d)
         val columns: List<@Composable () -> Unit> = listOf(
-            { Section("Expected today, ${coming.size}") { if (coming.isEmpty()) Muted("Everyone with a booking has arrived"); Rows(coming) { v -> val name = v.row("patient")!!.s("name"); Item { Grow { T("${v["token"]}. $name", w = 6); Small(v.s("doctor")) }; Btn("Check in", busy = d.busy == v.id, a11y = "Check in $name") { d.run("visit.arrive", obj("visitId" to v.id), "Checked in", v.id) } } } } },
-            { Section("Here now, ${here.size}") { Rows(here) { v -> Item { Grow(4) { T("${v["token"]}. ${v.row("patient")?.get("name")}", w = 6); Waiting(v.rows("waiting")) } } } } },
-            { Section("In the wards, ${ipd.size}") { Rows(ipd) { v -> val p = v.row("patient")!!; Item({ pick = p }) { Grow(4) { Across { T(p.s("name"), Modifier.weight(1f), w = 6); if (p.yes("unknown")) Tag("Name needed", Tone.Warn); Muted(v.row("bed")?.s("number") ?: "") }; Waiting(v.rows("waiting")) } } } } })
+            { Section("Expected today, ${coming.size}") { if (coming.isEmpty()) Muted("Everyone with a booking has arrived"); Rows(coming) { v -> val name = v.row("patient")!!.s("name"); Item { Face(name, 44.dp); Grow { T("${v["token"]}. $name", w = 6); Small(v.s("doctor")) }; Btn("Check in", busy = d.busy == v.id, a11y = "Check in $name") { d.run("visit.arrive", obj("visitId" to v.id), "Checked in", v.id) } } } } },
+            { Section("Here now, ${here.size}") { Rows(here) { v -> Item { Face(v.row("patient")?.s("name") ?: "", 44.dp); Grow(4) { T("${v["token"]}. ${v.row("patient")?.get("name")}", w = 6); Waiting(v.rows("waiting")) } } } } },
+            { Section("In the wards, ${ipd.size}") { Rows(ipd) { v -> val p = v.row("patient")!!; Item({ pick = p }) { Face(p.s("name"), 44.dp); Grow(4) { Across { T(p.s("name"), Modifier.weight(1f), w = 6); if (p.yes("unknown")) Tag("Name needed", Tone.Warn); Muted(v.row("bed")?.s("number") ?: "") }; Waiting(v.rows("waiting")) } } } } })
         if (roomy) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) { columns.forEach { Box(Modifier.weight(1f)) { it() } } } else columns.forEach { it() }
     } }
     when (open) {
@@ -51,11 +51,11 @@ private fun PassCheck() {
 @Composable
 private fun PatientDesk(p: Row, stay: Row?, done: () -> Unit) {
     val app = LocalApp.current; val context = LocalContext.current; val d = doer(); var mode by typing(if (p.yes("unknown")) "edit" else if (stay != null) "move" else "book"); var bed by remember { mutableStateOf<String?>(null) }
-    p["phone"]?.let { n -> Across { Muted(join(p["uhid"], n), Modifier.weight(1f)); IconBtn("phone", "Call ${p["name"]}", C.plum) { dial(context, n) } } }
+    p["phone"]?.let { n -> Across { Muted(join(p["uhid"], n), Modifier.weight(1f)); IconBtn("phone", "Call ${p["name"]}", C.brand) { dial(context, n) } } }
     Pick("What would you like to do?", (if (stay != null) listOf("move" to "Change bed", "book" to "Book a doctor") else listOf("book" to "Book a doctor") + if (app.has("wards")) listOf("admit" to "Admit to a bed") else emptyList()) + ("edit" to "Correct details"), mode) { mode = it }
     when (mode) {
         "edit" -> EditPatient(p.id, done); "book" -> Book(p.id, done = done); "admit" -> Admit(p.id, done)
         "move" -> { BedPick(bed) { bed = it }; Send(d, "Move patient", bed != null) { d.run("visit.move", obj("visitId" to stay!!.id, "bedId" to bed), "Moved") { done() } } }
     }
-    Section("Papers") { Papers(p.id) }
+    Hair(); Section("Papers") { Papers(p.id) }
 }

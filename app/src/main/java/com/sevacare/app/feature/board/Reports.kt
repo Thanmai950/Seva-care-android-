@@ -17,7 +17,7 @@ import com.sevacare.app.ui.*
 @Composable
 fun Reports() {
     var period by typing("month"); val was = when (period) { "year" -> "the same months last year"; "last" -> "the month before"; else -> "the same days last month" }
-    fun change(now: Long, before: Long) = if (before == 0L) null else if (now == before) "Same as $was" else "${if (now > before) "Up" else "Down"} ${Math.round(100.0 * kotlin.math.abs(now - before) / before)}% on $was"
+    fun change(now: Long, before: Long) = if (before == 0L || now > before * 6) null else if (now == before) "Same as $was" else "${if (now > before) "Up" else "Down"} ${Math.round(100.0 * kotlin.math.abs(now - before) / before)}% on $was"
     Page("Reports") {
         Pick("Period", listOf("month" to "This month", "last" to "Last month", "year" to "This financial year"), period) { period = it }
         Show(load("reports.get", obj("period" to period))) { x -> val t = x.row("totals")!!; val b = x.row("before")!!; val got = t.n("fromPatients") + t.n("fromInsurers"); fun both(k: String) = change(t.n(k), b.n(k))

@@ -21,7 +21,7 @@ import com.sevacare.app.shared.ROLE_NAME
 fun Staff(back: (() -> Unit)? = null) {
     val app = LocalApp.current; val chair = app.role == "chairman"; val got = load("staff.list"); val hasChair = "chairman" in (load("setup.get", if (chair) null else NOTHING).row?.texts("jobs") ?: emptyList()); var q by typing(); var who by remember { mutableStateOf<Row?>(null) }; var paste by remember { mutableStateOf(false) }; var hours by remember { mutableStateOf<Row?>(null) }
     Page(if (chair) "People" else "Staff", back, true, { if (!chair) Btn("Paste a list", Look.Plain, "file") { paste = true }; Btn("Add staff", icon = "plus") { who = Row(NOTHING) } }) { ShowList(got) { all -> if (all.size > 8) Search(q, { q = it }, "Find a person", "Name, job or department")
-        Rows(all.filter { matches(q, it["name"], ROLE_NAME[it["role"]], it["dept"], it["phone"]) }) { u -> val on = u.yes("active"); Item({ who = u }) { Dot(u["role"]); Grow { T(u.s("name"), w = 6, color = if (on) C.ink else C.ink2); Small(join(ROLE_NAME[u["role"]], u["dept"])) }; if (!on) Tag("Switched off"); Icon("right", 18.dp, C.ink2) } }
+        Rows(all.filter { matches(q, it["name"], ROLE_NAME[it["role"]], it["dept"], it["phone"]) }) { u -> val on = u.yes("active"); Item({ who = u }) { Face(u.s("name"), 44.dp); Grow { T(u.s("name"), w = 6, color = if (on) C.ink else C.ink2); Small(join(ROLE_NAME[u["role"]], u["dept"])) }; if (!on) Tag("Switched off"); Icon("right", 18.dp, C.ink2) } }
     } }
     who?.let { u -> Sheet(u["name"] ?: "Add staff", { who = null }) { Person(u, chair, hasChair, { who = null; hours = u }) { who = null } } }
     if (paste) Sheet("Paste a staff list", { paste = false }) { PasteStaff { paste = false } }

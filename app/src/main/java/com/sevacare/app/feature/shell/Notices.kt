@@ -23,7 +23,7 @@ import com.sevacare.app.core.LocalPush
 @Composable
 fun Bell(open: () -> Unit) {
     val app = LocalApp.current; val n = load("notices.list").row?.n("unread") ?: 0; val count = if (n > 9) "9+" else if (n > 0) "$n" else ""
-    Box { IconBtn("bell", app.t("notices") + if (n > 0) ", $count" else "", Color.White, press = open); if (n > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 1.dp).clip(CircleShape).background(C.line).padding(horizontal = 6.dp).clearAndSetSemantics {}) { Small(count, color = C.ink, w = 6) } }
+    Box { IconBtn("bell", app.t("notices") + if (n > 0) ", $count" else "", Color.White, Modifier.background(C.brandDark, CONTROL), press = open); if (n > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 3.dp, end = 1.dp).clip(CircleShape).background(C.sun).padding(horizontal = 6.dp).clearAndSetSemantics {}) { Small(count, color = C.ink, w = 6) } }
 }
 @Composable
 fun Notices(close: () -> Unit) {
@@ -36,7 +36,7 @@ fun Notices(close: () -> Unit) {
         push.error?.let { Notice(it) }
         Show(got) { x -> val list = x.rows("list"); if (list.isEmpty()) Empty(app.t("noNotices"), "bell") else Rows(list) { n -> val read = n.yes("read")
             Item({ close(); if (!read) d.run("notices.read", obj("id" to n.id)); openNotice(app, n.s("path"), n["patientId"]) }) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(if (read) Color.Transparent else C.line).border(if (read) 0.dp else 1.5.dp, if (read) Color.Transparent else C.plum, CircleShape).semantics { if (!read) contentDescription = "Unread" })
+                Box(Modifier.size(10.dp).clip(CircleShape).background(if (read) Color.Transparent else C.brand).semantics { if (!read) contentDescription = "Unread" })
                 Grow { T(n.s("title"), w = if (read) 4 else 6); n["body"]?.let { Small(it) } }; Small(whenShort(n.n("at")))
             } }
         }

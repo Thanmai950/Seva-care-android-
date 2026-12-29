@@ -48,6 +48,8 @@ class People(private val rule: Screen) {
         if (!guide) s.hats.forEach { s.hideGuide(it.role ?: it.type) }
         rule.waitForIdle(); return s to p
     }
+    /** The app before anyone has signed in. */
+    fun outside() { val vault = MemoryVault(); val s = Session(vault, { HttpTransport(BASE) }, BASE); s.launch { s.start() }; now = s to Push(rule.activity, vault, s); until { s.ready && s.info != null }; rule.waitForIdle() }
     fun show(who: Pair<Session, Push>) { now?.first?.pause(); now = who; who.first.follow(); who.first.refresh(); rule.waitForIdle() }
 
     private fun find(m: SemanticsMatcher): SemanticsNodeInteraction { try { until { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() } } catch (e: Throwable) { snap("fail"); throw AssertionError("Not on screen: ${m.description}\nOn screen: ${texts().joinToString(" | ")}") }; return rule.onAllNodes(m).onFirst() }

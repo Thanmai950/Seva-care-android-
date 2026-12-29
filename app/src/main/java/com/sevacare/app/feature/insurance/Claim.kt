@@ -25,8 +25,8 @@ fun Claim(x: Row, hospital: String) {
     var amount by remember(x.id, stage) { mutableStateOf(typed(if (send == 1) maxOf(x.n("expected"), 50_000_00) else if (send == 2) x.n("expected") else asked)) }; val paise = toPaise(amount) ?: 0
     fun run(name: String, done: String, vararg more: Pair<String, Any?>) = d.run(name, obj("id" to x.id, *more), done) { text = "" }
     Page(visit.row("patient")?.s("name"), { app.go("claims") }) { Columns({
-        Stack(4) { T(x.s("insurer") + (x["tpa"]?.let { ", through $it" } ?: ""), w = 6); Muted("Policy ${x["policyNo"]}. Cover left ${rupees(x.n("sumLeft"))}. ${join(visit["reason"], bed?.get("number"))}"); x.num("clock_at")?.let { Wait(it, x.num("clock_min")) } }
-        Wrap(24) { Figure("Bill so far", rupees(x.n("total"))); Figure("Policy should pay", rupees(x.n("expected"))) }
+        Card { T(x.s("insurer") + (x["tpa"]?.let { ", through $it" } ?: ""), w = 6); Muted("Policy ${x["policyNo"]}. Cover left ${rupees(x.n("sumLeft"))}. ${join(visit["reason"], bed?.get("number"))}"); x.num("clock_at")?.let { Wait(it, x.num("clock_min")) }
+        Wrap(24) { Figure("Bill so far", rupees(x.n("total"))); Figure("Policy should pay", rupees(x.n("expected"))) } }
         x["query"]?.let { q -> Card { T("The insurer asks", w = 6); T(q); Field("Reply", text, { text = it }, many = true); Btn("Mark as replied", on = text.isNotBlank(), busy = d.busy != null, full = true) { run("claim.reply", "Reply recorded", "text" to text) } } }
         if (send > 0) Card { T(if (send == 1) "Send first request" else "Send final bill", w = 6); Muted("Send the papers on the insurer’s portal, then record it here. The ${if (send == 1) "one" else "three"}-hour clock starts and the family sees it."); Field("Amount asked for", amount, { amount = it }, keys = Keys.Decimal, prefix = "₹"); Btn("Sent to insurer", on = paise > 0, busy = d.busy != null, full = true) { run("claim.send", "Clock started", "amount" to paise) } }
         if (stage in listOf("pre_sent", "final_sent") && x["query"] == null) Card {

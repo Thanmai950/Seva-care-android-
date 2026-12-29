@@ -73,7 +73,7 @@ class Push(private val context: Context, private val vault: Vault, private val a
         if (!allowed) return
         val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP).apply { data.forEach { (k, v) -> putExtra(k, v) } }
         val id = data["id"].hashCode()
-        val n = NotificationCompat.Builder(context, if (urgent) "urgent" else "general").setSmallIcon(R.drawable.ic_notice).setColor(0xFF35152F.toInt()).setContentTitle(title).setContentText(body).setAutoCancel(true)
+        val n = NotificationCompat.Builder(context, if (urgent) "urgent" else "general").setSmallIcon(R.drawable.ic_notice).setColor(0xFF1657E8.toInt()).setContentTitle(title).setContentText(body).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build()
         try { NotificationManagerCompat.from(context).notify(id, n) } catch (_: SecurityException) { /* switched off in the phone's settings */ }
     }
