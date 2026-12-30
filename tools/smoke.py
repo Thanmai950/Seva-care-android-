@@ -53,7 +53,7 @@ sees("^Mobile number"); shot("01-login")
 press("^About Rekha", scroll=True); sees("Enter as"); shot("02-about"); press("^Continue to Sign In$", scroll=True)
 person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$"); sees("Total bill"); shot("04-family-bill"); press("^Help$"); sees("Call the nurse"); shot("05-family-help"); 
 adb("shell", "am", "force-stop", APP); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity"); sees("Waiting for"); shot("05-still-signed-in"); leave()
-person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); adb("shell", "input", "keyevent", "BACK"); time.sleep(1); leave()
+person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); press("^Close$"); leave()
 person("Raghunath", "Beds in use"); shot("09-chairman"); press("^Reports$"); sees("Money received"); shot("10-reports"); leave()
 press("^Choose a sample login$", scroll=True); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")
 if not adb("shell", "pidof", APP).stdout.strip(): fail("the app stopped")
