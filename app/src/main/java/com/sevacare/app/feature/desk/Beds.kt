@@ -18,10 +18,11 @@ import com.sevacare.app.shared.ROOM_NAME
 @Composable
 fun Beds() {
     val got = load("beds"); val all = got.rows
-    Page("Beds", aside = if (all.isEmpty()) null else ({ Muted("${all.count { it["status"] == "free" }} of ${all.size} free") })) { ShowList(got) { list ->
+    val dirt = all.count { it["status"] == "cleaning" }
+    Page("Beds in use", big = if (got.data != null) "${all.count { it["status"] == "occupied" }}/${all.size}" else null, sub = "$dirt ${if (dirt == 1) "bed" else "beds"} being cleaned", side = if (got.data != null) "${all.count { it["status"] == "free" }}" to "free now" else null) { ShowList(got) { list ->
         Stack(24) { list.map { it.s("ward") }.distinct().forEach { ward -> Section(ward) { Tiles(list.filter { it["ward"] == ward }, 140.dp) { b ->
             val s = b["status"]; val (fore, back) = when (s) { "free" -> C.good to Color.White; "cleaning" -> C.warn to C.warnSoft; else -> C.ink2 to Color.White }
-            Column(Modifier.heightIn(min = 104.dp).clip(CARD).background(if (s == "free") C.goodSoft else if (s == "cleaning") back else C.floor).padding(12.dp).semantics(true) {}, Arrangement.SpaceBetween) { Across { Lead(b.s("number"), Modifier.weight(1f)); if (s == "occupied") Face(b.s("patient"), 36.dp) else Icon(if (s == "free") "check" else "clean", 20.dp, fore) }; Small(if (s == "occupied") b.s("patient") + (if (b.yes("leaving")) ", going home" else "") else if (s == "free") "Free" else "Cleaning", color = fore, w = 5) }
+            Column(Modifier.heightIn(min = 104.dp).clip(CARD).background(if (s == "free") C.goodSoft else if (s == "cleaning") back else C.floor).padding(12.dp).semantics(true) {}, Arrangement.SpaceBetween) { CompositionLocalProvider(LocalPale provides true) { Across { Lead(b.s("number"), Modifier.weight(1f)); if (s == "occupied") Face(b.s("patient"), 36.dp) else Icon(if (s == "free") "check" else "clean", 20.dp, fore) }; Small(if (s == "occupied") b.s("patient") + (if (b.yes("leaving")) ", going home" else "") else if (s == "free") "Free" else "Cleaning", color = fore, w = 5) } }
         } } } }
     } }
 }

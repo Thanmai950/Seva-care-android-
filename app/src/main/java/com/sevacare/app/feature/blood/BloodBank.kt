@@ -41,7 +41,7 @@ fun AskBlood(visitId: String, group: String?, done: () -> Unit) {
 fun BloodBank() {
     val got = load("blood.stock"); val d = doer(); var type by typing("red"); var add by remember { mutableStateOf(false) }; var open by remember { mutableStateOf<String?>(null) }; var give by remember { mutableStateOf<Row?>(null) }; var bad by remember { mutableStateOf<Row?>(null) }
     val all = got.row?.rows("bags") ?: emptyList(); val fresh = all.filter { !it.yes("old") }; fun of(g: String) = fresh.filter { it["part"] == type && it["grp"] == g }
-    Page("Blood bank", aside = { Btn("Add a bag", Look.Plain, "plus") { add = true } }) { Show(got) { x ->
+    Page("Blood bank", big = got.row?.let { "${fresh.size}" }, sub = "bags in stock", alert = got.row?.rows("requests")?.size?.takeIf { it > 0 }?.let { "$it waiting for blood" }, aside = { Btn("Add a bag", Look.Plain, "plus") { add = true } }) { Show(got) { x ->
         val asked = x.rows("requests"); val old = all.filter { it.yes("old") }
         Section("Requests, ${asked.size}") { if (asked.isEmpty()) Muted("No one is waiting for blood"); asked.forEach { r -> val hot = r.yes("urgent"); val p = r.row("patient")!!; Card(if (hot) C.bad else C.hair, hot) {
             Wrap { if (hot) Tag("Urgent", Tone.Bad, "alert"); Wait(r.n("created_at"), if (hot) 15 else 120) }; Lead("${bags(r.n("units"))}, ${PART[r["part"]]?.lowercase()}"); T("${join(p["name"], r["bed"])}. ${p["blood"]?.let { "Group on file $it" } ?: "Group not known yet"}"); Small("${r["reason"]}. Asked by ${r["by"]}")

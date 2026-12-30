@@ -60,10 +60,16 @@ class People(private val rule: Screen) {
         val spoken = n.config.getOrNull(SemanticsProperties.ContentDescription)?.joinToString(" ")
         if (whole) spoken == name || (spoken == null && name in all) else (spoken ?: all.joinToString(" ")).startsWith(name)
     }
-    private fun press(m: SemanticsMatcher) { val n = find(m); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
+    /** Brings it on screen, and clear of the menu that floats at the bottom. */
+    private fun reach(n: SemanticsNodeInteraction): SemanticsNodeInteraction {
+        runCatching { n.performScrollTo() }; val at = n.fetchSemanticsNode(); val high = (at.root as ViewRootForTest).view.height; val room = 110 * rule.density.density
+        if (at.boundsInRoot.bottom > high - room) generateSequence(at.parent) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action?.takeIf { _ -> it.config.contains(SemanticsProperties.VerticalScrollAxisRange) } }?.let { go -> rule.runOnUiThread { go(0f, room) }; rule.mainClock.advanceTimeBy(1000); rule.waitForIdle() }
+        return n
+    }
+    private fun press(m: SemanticsMatcher) { reach(find(m)).performClick(); rule.waitForIdle() }
     fun press(name: String) = press(pressable and named(name))
     fun pressLike(start: String) = press(pressable and named(start, false))
-    fun last(name: String) { find(pressable and named(name)); val n = rule.onAllNodes(pressable and named(name)).onLast(); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
+    fun last(name: String) { find(pressable and named(name)); reach(rule.onAllNodes(pressable and named(name)).onLast()).performClick(); rule.waitForIdle() }
     fun sees(text: String) { find(SemanticsMatcher("text with \"$text\"") { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { text in it.text } == true || n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { text in it } == true }) }
     fun gone(text: String) = until { rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isEmpty() }
     /** Waits until nothing on the screen is loading any more. */

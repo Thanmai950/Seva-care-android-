@@ -42,7 +42,7 @@ class JourneyTest {
         val nurse = enter("Lakshmi"); pressLike("G03 Gopal Hegde"); sees("Next doses"); snap("j-nurse"); settle()
         down = true; press("Readings"); fill("Pulse per minute", "83"); snap("j-readings"); press("Save readings"); sees("Not sent yet"); press("Note"); fill("Note", "Slept well, no pain"); press("Save for staff"); sees("No internet"); assertEquals(2, nurse.first.waiting.size); snap("j-offline")
         down = false; until { nurse.first.waiting.isEmpty() }; gone("Not sent yet"); sees("Slept well, no pain"); assertEquals(1, texts().count { it == "Slept well, no pain" })
-        pressLike("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); pressLike("Your account"); press("Sign out"); sees("Sign in")
+        pressLike("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); pressLike("Your account"); press("Sign out"); sees("Enter as")
     } }
     @Test fun `board work - approve, vote, reports, salaries`() { People(rule).run {
         val admin = enter("Imran"); tab("salaries"); pressLike("Lakshmi Prasad"); fill("Unpaid days", "2"); fill("Add", "1500"); snap("j-salary"); press("Save"); sees("2 days unpaid"); press("Send to the chairman"); pressLike("Yes, ₹"); sees("Waiting for the chairman")
@@ -54,15 +54,15 @@ class JourneyTest {
         enter("Imran"); tab("rota"); pressLike("Lakshmi"); press("Night"); snap("j-rota"); press("Save"); sees("Rota saved"); tab("setup"); sees("Your hospital is open"); pressLike("Wards and beds"); settle(); snap("j-wards")
     } }
     @Test fun `signing in - OTP, a wrong password, a new password`() { People(rule).run {
-        outside(); snap("j-welcome"); press("Sign in"); sees("Sample logins"); snap("j-signin"); pressLike("Suresh Kumar"); sees("OTP sent to 90000 00012"); snap("j-otp"); last("Sign in"); sees("Suresh Kumar"); snap("j-in")
-        pressLike("Your account"); press("Set a password"); fill("New password", "Ganga-1968"); snap("j-password"); press("Save password"); sees("Password saved"); pressLike("Your account"); press("Sign out"); sees("One app for your health")
-        press("Sign in"); press("Password"); fill("Mobile number", "9000000012"); fill("Password", "wrong-one"); last("Sign in"); sees("not right"); fill("Password", "Ganga-1968"); last("Sign in"); sees("Our doctors")
+        outside(); snap("j-welcome"); press("Continue to Sign In"); sees("Sample logins"); snap("j-signin"); pressLike("Suresh Kumar"); sees("OTP sent to 90000 00012"); snap("j-otp"); press("Verify & Enter"); sees("Suresh Kumar"); snap("j-in")
+        pressLike("Your account"); press("Set a password"); fill("New password", "Ganga-1968"); snap("j-password"); press("Save password"); sees("Password saved"); pressLike("Your account"); press("Sign out"); sees("Enter as")
+        press("Continue to Sign In"); press("Password"); fill("Mobile number", "9000000012"); fill("Password", "wrong-one"); press("Verify & Enter"); sees("not right"); fill("Password", "Ganga-1968"); press("Verify & Enter"); sees("Book a doctor")
     } }
     @Test fun `a health record since birth - add, share, open, stop`() { People(rule).run {
         enter("Asha"); app.launch { app.go("care", "life") }; sees("Born"); snap("j-life"); press("Add an old record"); press("Vaccine"); fill("Name", "Typhoid vaccine"); snap("j-add-record"); press("Close")
         press("Bring from a hospital"); press("City Care Hospital"); fill("Code from that hospital", "11111-11111"); snap("j-bring"); press("Bring my record"); sees("5 records added"); snap("j-brought"); press("Got it"); sees("Sent by the hospital")
         press("Share with a hospital"); fill("Which hospital or doctor?", "Dr Rao, City Clinic"); snap("j-share"); press("Get a code"); settle(); snap("j-code")
         val code = texts().first { Regex("[A-Z0-9]{5}-[A-Z0-9]{5}").matches(it) }; press("Got it"); press("Close")
-        pressLike("Your account"); press("Sign out"); press("Open a record"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")
+        pressLike("Your account"); press("Sign out"); press("Open a record with a code"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")
     } }
 }

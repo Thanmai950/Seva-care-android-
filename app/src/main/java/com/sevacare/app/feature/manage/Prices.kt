@@ -19,7 +19,7 @@ import com.sevacare.app.feature.setup.PasteList
 @Composable
 fun Prices(medicines: Boolean, back: () -> Unit) {
     val got = load("tariff.list"); var q by typing(); var item by remember { mutableStateOf<Row?>(null) }; var paste by remember { mutableStateOf(false) }
-    Page(if (medicines) "Medicines" else "Services and prices", back, true, { Btn(if (medicines) "Add medicines" else "Add prices", icon = "plus") { paste = true } }) { Search(q, { q = it }); ShowList(got) { all -> val list = all.filter { (it["category"] == "medicine") == medicines && matches(q, it["label"]) }; if (list.isEmpty()) Empty("Nothing here yet", "price")
+    Page(if (medicines) "Medicines" else "Services and prices", back, kick = "Setup", sub = if (got.data != null) "${got.rows.count { (it["category"] == "medicine") == medicines }} on the list" else null, aside = { Btn(if (medicines) "Add medicines" else "Add prices", icon = "plus") { paste = true } }) { Search(q, { q = it }); ShowList(got) { all -> val list = all.filter { (it["category"] == "medicine") == medicines && matches(q, it["label"]) }; if (list.isEmpty()) Empty("Nothing here yet", "price")
         Rows(list) { x -> val on = x.yes("active"); Item({ item = x }) { Grow { T(x.s("label"), w = 5, color = if (on) C.ink else C.ink2); if (!on) Small("Not offered now") else if (!x.yes("payable")) Small("Insurers do not cover this") }; T(rupees(x.n("price")), w = 6) } }
     } }
     item?.let { x -> Sheet(x.s("label"), { item = null }) { PriceForm(x, medicines) { item = null } } }

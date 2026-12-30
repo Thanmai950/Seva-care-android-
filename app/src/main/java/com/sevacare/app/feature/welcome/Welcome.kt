@@ -8,65 +8,73 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.unit.sp
 import com.sevacare.app.feature.life.OpenRecord
-import com.sevacare.app.feature.patient.Doctors
 import com.sevacare.app.shared.ROOM_NAME
 
-/** What anyone sees before signing in: the hospital, its doctors, rooms and rates. */
-private val STORY = listOf(listOf("Today", "Doctor visit", "doctor", C.brand), listOf("2021", "COVID vaccine", "shield", C.green), listOf("2009", "Broken arm, healed", "bed", C.insurer), listOf("1996", "Born, 2.9 kg", "family", C.sea))
-private class Give(val icon: String, val color: Color, val title: String, val text: String)
-private val GIVES = listOf(
-    Give("care", C.pink, "Health since birth", "Vaccines, visits, tests and papers from every hospital in one line, from the day you were born"),
-    Give("clock", C.brand, "Know what happens next", "See the step you are on, who you are waiting for and how long it should take"),
-    Give("shield", C.insurer, "Insurance without running around", "Add your papers once. See what is covered, what is not, and why"),
-    Give("family", C.sea, "Family can follow along", "Children, parents and helpers each see only what the patient allows"),
-)
+private class Door(val key: String, val icon: String, val title: String, val text: String, val way: String)
+private val DOORS = listOf(Door("patient", "user", "Patient & Family", "Home, Bill, Health, Help, Family", "OTP"), Door("care", "doctor", "Doctor, Nurse & Ward", "Patients, Chart, Tasks, Rota", "Password"), Door("desk", "staff", "Desk, Billing, Lab & Admin", "Operations, Claims, Board & Setup", "Password"))
+private val PARTS = listOf("wards" to "Beds", "theatre" to "Theatre", "blood" to "Blood", "pharmacy" to "Pharmacy", "lab" to "Lab", "insurance" to "Insurance")
+private val BEAT = listOf(0f to 46f, 105f to 46f, 122f to 18f, 139f to 72f, 157f to 4f, 175f to 66f, 191f to 46f, 390f to 46f)
 
-/** The front door: what the app does, the hospital's doctors and rooms, and the ways in. */
+/**
+ * What anyone sees before signing in. A phone shows the hospital first and the sign-in after it.
+ * A big screen shows both at once: the hospital on the left, the sign-in on the right.
+ */
 @Composable
 fun Welcome() {
-    val app = LocalApp.current; var at by typing(""); var menu by remember { mutableStateOf(false) }; val i = app.info; val wide = wideScreen; val sign = { at = "signin" }
-    when (at) { "signin" -> return SignIn { at = "" }; "record" -> { BackHandler { at = "" }; return OpenRecord { at = "" } } }
-    Column(Modifier.fillMaxSize().background(C.floor).verticalScroll(rememberScrollState())) {
-        Column(Modifier.fillMaxWidth().drawBehind { bow(C.brand) }.padding(horizontal = if (wide) 40.dp else 16.dp).padding(bottom = 34.dp)) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Logo(42.dp); T(i?.s("hospital") ?: "", Modifier.weight(1f), S.lead, 6, Color.White, lines = 2); IconBtn("globe", "Change language", Color.White, Modifier.background(C.brandDark, CONTROL)) { menu = true }; Btn("Sign in", Look.Line, press = sign) }
-            @Composable fun words(m: Modifier) = Column(m.padding(vertical = 14.dp), Arrangement.spacedBy(14.dp)) {
-                T("One app for your health, from birth to today", size = if (wide) 46.sp else S.head, color = Color.White, heading = true); T("Book a doctor, follow every step at the hospital, pay the bill and keep each report for life.", size = S.lead, color = C.onBrand)
-                Wrap(10) { Btn("Book a doctor", Look.Line, "calendar", press = sign); Btn("Track my visit", Look.Plain, dark = true, press = sign) }
-            }
-            if (wide) Row(verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); Scene(Modifier.weight(1f)) } else { words(Modifier); Scene(Modifier) }
-        }
-        Column(Modifier.padding(horizontal = if (wide) 40.dp else 16.dp, vertical = 24.dp), Arrangement.spacedBy(28.dp)) {
-            app.infoError?.let { Notice(it) }
-            CompositionLocalProvider(LocalRoom provides if (wide) 840.dp else 360.dp) {
-                Tiles(GIVES, 250.dp, 14) { g -> Column(Modifier.lift().padding(18.dp), Arrangement.spacedBy(10.dp)) { Tile(g.icon, g.color, true); Lead(g.title); Muted(g.text) } }
-                if (i != null) { val doctors = i.rows("doctors"); val rooms = i.rows("rooms")
-                    if (doctors.isNotEmpty()) Stack(12) { T("Our doctors", size = S.title, heading = true); Doctors(doctors) { sign() } }
-                    Columns({ if (rooms.isNotEmpty()) Section("Rooms and daily rates") { Rows(rooms) { r -> Item { Tile("bed", C.slate); Grow { T(ROOM_NAME[r["category"]] ?: r.s("category"), w = 6); Small(if (r.n("free") > 0) "${r["free"]} of ${r["total"]} free now" else "Full right now") }; T(rupees(r.n("rate")), w = 6) } } } }, {
-                        if (app.has("insurance")) Section("Coming with health insurance?") { Muted("Bring your policy card and a photo ID, or add photos of them in the app before you arrive. For each charge, you will see what the policy covers, what it does not, and why."); Muted("India’s insurance regulator asks insurers to answer the first cashless request within one hour and the final one within three. The app shows both clocks to you and to our insurance desk.") }
-                        Card { Across(top = true) { Tile("lock", C.insurer); Grow(4) { Lead("Are you a doctor at another hospital?"); Small("Open a patient’s record with the code they give you.") } }; Btn("Open a record", Look.Plain) { at = "record" } }
-                    })
-                }
-            }
-        }
-        Column(Modifier.fillMaxWidth().background(C.sky).padding(20.dp).navigationBarsPadding(), Arrangement.spacedBy(8.dp)) {
-            Muted(join(i?.get("hospital"), i?.get("address"), i?.get("phone")) + ". " + (if (i?.yes("demo") == true) "This is a sample hospital with invented people and prices. " else "") + "The app is SevaCare.")
-            Btn("Staff sign in", Look.Quiet, press = sign); if (!app.fixed) Btn("Choose another hospital", Look.Quiet) { app.otherHospital() }
-        }
+    val app = LocalApp.current; var at by typing(""); var door by typing(""); var way by typing("code"); var shared by remember { mutableStateOf("" to "") }; val wide = wideScreen
+    fun enter(as_: String = "", by: String = "code") { door = as_; way = by; if (!wide) at = "signin" }
+    val record = { code: String, who: String -> shared = code to who; at = "record" }
+    val room = if (wide) 520.dp else 360.dp
+    if (at == "record") { BackHandler { at = "" }; return CompositionLocalProvider(LocalTop provides if (wide) null else ({ Spacer(Modifier.height(12.dp)) }), LocalRoom provides if (wide) 840.dp else 360.dp) { OpenRecord(shared.first, shared.second) { at = "" } } }
+    val signing = at == "signin" && !wide; if (signing) BackHandler { at = "" }
+    if (wide) return Row(Modifier.fillMaxSize().background(C.floor)) {
+        Column(Modifier.weight(.42f).fillMaxHeight().beat(.32f).padding(28.dp), Arrangement.SpaceBetween) { OnWall {
+            Beside(12) { Logo(); Column { T("SevaCare", size = S.lead, w = 6); Small(app.info?.s("hospital") ?: "") } }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { Kick("Welcome"); T("One workspace for every hospital role", size = 40.sp, heading = true); T("Sign in with a mobile OTP or a password, or open a shared patient record with its code.", size = S.lead, color = C.onBrand) }
+            Small(place(app))
+        } }
+        CompositionLocalProvider(LocalRoom provides room, LocalPale provides true) { val scroll = rememberScrollState(); Column(Modifier.weight(.58f).fillMaxHeight().verticalScroll(scroll).imePadding().padding(32.dp), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) { Column(Modifier.widthIn(max = 560.dp), Arrangement.spacedBy(24.dp)) {
+            app.infoError?.let { Notice(it) }; SignIn(way, { way = it }, door, scroll, record); About { enter("patient") }; Other()
+        } } }
     }
-    if (menu) Sheet("Language", { menu = false }) { Pick("The app’s language", LANGS, app.lang) { app.changeLang(it); menu = false } }
+    val scroll = remember(signing) { ScrollState(0) }
+    Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(scroll).imePadding()) {
+        Column(Modifier.fillMaxWidth().heightIn(min = if (signing) 250.dp else 310.dp).beat(if (signing) null else .2f).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 26.dp), Arrangement.SpaceBetween) { OnWall {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (signing) IconBtn("back", "Back", modifier = Modifier.background(C.brandDark, CircleShape)) { at = "" }
+                Row(Modifier.background(C.brandDark, CARD).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(C.sun, CircleShape)); T(app.info?.s("hospital") ?: "SevaCare", size = S.small, w = 6, lines = 1) } }
+            Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(4.dp)) { Kick(if (signing) "One pass, every role" else "Universal hospital ERP"); T(if (signing) "Sign In" else "SevaCare", size = 38.sp, heading = true); T(if (signing) "Use a mobile OTP, or the password you have set" else "One system for patients, care teams and leadership", color = C.onBrand) }
+        } }
+        Leaf { app.infoError?.let { Notice(it) }
+            if (signing) SignIn(way, { way = it }, door, scroll, record)
+            else {
+                Stack(10) { Small("Enter as", Modifier.semantics { heading() }); Rows(DOORS) { x -> Item({ enter(x.key, if (x.way == "OTP") "code" else "password") }) { Tile(x.icon); Grow { T(x.title, size = 16.sp, w = 6); Small(x.text) }; Tag(x.way, if (x.way == "OTP") Tone.Lime else Tone.Plain) } } }
+                Stack(10) { Small("What this hospital uses", Modifier.semantics { heading() }); Wrap { PARTS.forEach { (k, name) -> val on = app.has(k); Box(Modifier.background(if (on) C.brand else well, PILL).padding(horizontal = 16.dp, vertical = 7.dp)) { T("$name: ${if (on) "On" else "Off"}", size = S.small, w = 5, color = if (on) Color.White else C.ink2) } } } }
+                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Btn("Continue to Sign In", icon = "ahead", after = true, full = true) { enter() }; Btn("Open a record with a code", Look.Quiet) { record("", "") } }
+                About { enter("patient") }; Small(place(app)); Other()
+            } }
+    }
 }
-/** A doctor, and one person's health from birth to today. A picture, so a screen reader skips it. */
+private fun place(app: Session): String { val i = app.info; return join(i?.get("hospital"), i?.get("address"), i?.get("phone")) + if (i?.yes("demo") == true) ". This is a sample hospital with invented people and prices." else "" }
+@Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("Choose another hospital", Look.Quiet) { app.otherHospital() } }
+@Composable private fun OnWall(content: @Composable () -> Unit) = CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White, LocalWall provides true, LocalPale provides false, content = content)
+/** The green ground with a heartbeat drawn across it, `at` this part of its height. */
+private fun Modifier.beat(at: Float?) = clip(androidx.compose.ui.graphics.RectangleShape).drawBehind { drawRect(C.brand); rings()
+    if (at != null) { val p = Path(); BEAT.forEachIndexed { i, (x, y) -> val a = x / 390f * size.width; val b = size.height * at + y.dp.toPx(); if (i == 0) p.moveTo(a, b) else p.lineTo(a, b) }; drawPath(p, C.sun, .5f, Stroke(2.5.dp.toPx())) } }
+/** The hospital's doctors, rooms and rates, for anyone. */
 @Composable
-private fun Scene(m: Modifier) = Row(m.fillMaxWidth().clearAndSetSemantics {}, Arrangement.Center, Alignment.CenterVertically) {
-    Box(Modifier.weight(1f), Alignment.BottomCenter) { Box(Modifier.size(170.dp).background(C.brandDark, CircleShape)); if (LocalApp.current.info?.yes("demo") == true) Face("Dr Meera Nair", 200.dp, true) else Icon("care", 90.dp, C.onBrand, Modifier.padding(bottom = 40.dp)) }
-    Column(Modifier.weight(1.15f).widthIn(max = 260.dp).background(Color.White, ROUND).padding(12.dp), Arrangement.spacedBy(9.dp)) { STORY.forEach { (year, what, icon, color) -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(32.dp).background(color as Color, CircleShape), Alignment.Center) { Icon(icon as String, 16.dp, Color.White) }; Column { T(year as String, size = 12.sp, w = 6, color = C.ink2); T(what as String, size = 13.sp, w = 6, color = C.ink, lines = 1) } } } }
+private fun About(book: () -> Unit) {
+    val app = LocalApp.current; val i = app.info ?: return; val rooms = i.rows("rooms"); val doctors = i.rows("doctors")
+    if (doctors.isNotEmpty()) Section("Our doctors") { Rows(doctors) { x -> Item { Face(x.s("name")); Grow { T(x.s("name"), w = 6); Small(join(x["dept"], x.texts("days").takeIf { it.isNotEmpty() }?.let { hoursLine(x) })) }; Btn("Book", Look.Line, a11y = "Book ${x["name"]}", press = book) } } }
+    if (rooms.isNotEmpty()) Section("Rooms and daily rates") { Rows(rooms) { r -> Item { Tile("bed"); Grow { T(ROOM_NAME[r["category"]] ?: r.s("category"), w = 5); Small(if (r.n("free") > 0) "${r["free"]} of ${r["total"]} free now" else "Full right now") }; T(rupees(r.n("rate")), w = 6) } } }
+    if (app.has("insurance")) Section("Coming with health insurance?") { Muted("Bring your policy card and a photo ID, or add photos of them in the app before you arrive. For each charge, you will see what the policy covers, what it does not, and why."); Muted("India’s insurance regulator asks insurers to answer the first cashless request within one hour and the final one within three. The app shows both clocks to you and to our insurance desk.") }
 }

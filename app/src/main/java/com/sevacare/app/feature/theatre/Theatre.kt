@@ -19,7 +19,8 @@ private val SAFE = listOf("identity" to "Right patient", "consent" to "Consent s
 @Composable
 fun Theatre() {
     val app = LocalApp.current; var day by typing(today()); val got = load("theatre.day", obj("day" to day)); val d = doer(); val hands = app.role in listOf("doctor", "nurse")
-    Page("Operation theatre", aside = { Stepper("Day", if (day == today()) "Today" else dateLabel(day)) { day = dayPlus(day, it.toLong()) } }) {
+    val o = got.row?.rows("list")?.let { l -> l.find { it["status"] == "running" } ?: l.find { it["status"] == "planned" } }
+    Page("Theatre", kick = if (o != null) "Next operation" else "Operations", sub = o?.let { join(clockTime(it.n("start_at")), it["name"], it.row("patient")?.get("name"), it["theatre"]) } ?: "Nothing left to start on this day", aside = { Stepper("Day", if (day == today()) "Today" else dateLabel(day)) { day = dayPlus(day, it.toLong()) } }) {
         Problem(d)
         Show(got) { x -> val list = x.rows("list"); val rooms = x.texts("theatres"); if (rooms.isEmpty()) Empty("An administrator can add theatres in Setup", "theatre") else
             Tiles((rooms + list.map { it.s("theatre") }).distinct(), 320.dp, 24) { name -> Section(name) { val mine = list.filter { it["theatre"] == name }; if (mine.isEmpty()) Muted("Free all day"); mine.forEach { Operation(it, hands, d) } } } }

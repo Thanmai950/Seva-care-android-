@@ -18,7 +18,8 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.unit.sp
 import com.sevacare.app.feature.billing.*
 import com.sevacare.app.feature.blood.*
 import com.sevacare.app.feature.board.*
@@ -55,20 +56,17 @@ fun Shell() {
     var open by remember { mutableStateOf<Open?>(null) }
     val tabs = tabsFor(app.hat, app.info) { app.t(it) }; val at = app.at; val kept = rememberSaveableStateHolder()
     BackHandler(app.canGoBack) { app.back() }
-    val screen = @Composable { Column(Modifier.fillMaxSize()) { Connection(); FirstTime { open = Open.Guide }; Box(Modifier.weight(1f)) { key(app.hat?.key) { kept.SaveableStateProvider("${at.key}/${at.id}") { Screen(at) } } } } }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val strips = @Composable { Connection(); FirstTime { open = Open.Guide } }
+    val screen = @Composable { key(app.hat?.key) { kept.SaveableStateProvider("${at.key}/${at.id}") { Screen(at) } } }
+    BoxWithConstraints(Modifier.fillMaxSize().background(if (wide) C.floor else Color.White)) {
         val full = maxWidth
         if (wide) Row {
             Side(tabs, at.key) { open = it }
-            CompositionLocalProvider(LocalRoom provides full - 240.dp) { Box(Modifier.weight(1f)) { screen() } }
-        } else Column {
-            Row(Modifier.fillMaxWidth().background(C.brand).padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clip(CARD).clickable(role = Role.Button) { open = Open.Menu }.clearAndSetSemantics { contentDescription = "Your account, ${app.me?.s("name")}"; role = Role.Button; onClick { open = Open.Menu; true } }.padding(horizontal = 8.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                    Face(app.me?.s("name") ?: "", 44.dp); Column { T(app.me?.s("name") ?: "", size = S.lead, w = 6, color = Color.White, lines = 1); Small(join(app.hat?.let(::hatName), app.info?.get("hospital")), color = C.onBrand, lines = 1) }
-                }
-                Bell { open = Open.Notices } }
-            CompositionLocalProvider(LocalRoom provides full) { Box(Modifier.weight(1f)) { screen() } }
-            if (tabs.size > 1) Bar(tabs, at.key) { open = Open.More }
+            CompositionLocalProvider(LocalRoom provides full - 256.dp) { Column(Modifier.weight(1f)) { strips(); Box(Modifier.weight(1f)) { screen() } } }
+        } else {
+            val top = @Composable { Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 10.dp), Arrangement.spacedBy(8.dp)) { TopRow { open = it }; strips() } }
+            CompositionLocalProvider(LocalRoom provides full, LocalTop provides top) { screen() }
+            if (tabs.size > 1) Bar(tabs, at.key, Modifier.align(Alignment.BottomCenter)) { open = Open.More }
         }
     }
     when (open) {
@@ -80,29 +78,44 @@ fun Shell() {
         null -> {}
     }
 }
+/** On a phone: which hospital this is, the news and the person's own account. */
 @Composable
-private fun Bar(tabs: List<Tab>, at: String, more: () -> Unit) = Column(Modifier.shadow(12.dp, RectangleShape, false, Color(0x4D1640A0), Color(0x4D1640A0)).background(Color.White)) {
+private fun TopRow(open: (Open) -> Unit) = Across(gap = 8) {
+    val app = LocalApp.current; val name = app.me?.s("name") ?: ""
+    Box(Modifier.weight(1f)) { Row(Modifier.background(C.brandDark, PILL).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(C.sun, CircleShape)); T(app.info?.s("hospital") ?: "", size = S.small, w = 5, lines = 1) } }
+    Bell { open(Open.Notices) }
+    Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { open(Open.Menu) }.semantics { contentDescription = "Your account, $name" }, Alignment.Center) { Face(name, 44.dp, lime = true) }
+}
+/** The menu of a phone: a green pill that floats over the page, with the open tab in lime. */
+@Composable
+private fun Bar(tabs: List<Tab>, at: String, modifier: Modifier, more: () -> Unit) {
     val app = LocalApp.current; val bar = if (tabs.size > 5) tabs.take(4) else tabs; val rest = tabs.drop(bar.size)
-    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 4.dp)) {
-        @Composable fun one(label: String, icon: String, on: Boolean, press: () -> Unit) = Column(Modifier.weight(1f).heightIn(min = 66.dp).clip(CARD).clickable(role = Role.Tab, onClick = press).semantics { selected = on }, Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Box(Modifier.background(if (on) C.brand else Color.Transparent, CARD).padding(horizontal = 16.dp, vertical = 4.dp)) { Icon(icon, color = if (on) Color.White else C.ink2) }
-            T(label, size = S.small * .92f, w = if (on) 8 else 5, color = if (on) C.brandDark else C.ink2, align = TextAlign.Center, lines = 1)
+    Row(modifier.widthIn(max = 480.dp).fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).shadow(10.dp, RoundedCornerShape(32.dp)).background(C.brand, RoundedCornerShape(32.dp)).padding(5.dp), Arrangement.spacedBy(2.dp)) {
+        @Composable fun one(label: String, icon: String, on: Boolean, press: () -> Unit) = Column(Modifier.weight(1f).heightIn(min = 50.dp).clip(PILL).background(if (on) C.sun else Color.Transparent).clickable(role = Role.Tab, onClick = press).semantics { selected = on }, Arrangement.spacedBy(1.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            Icon(icon, 19.dp, if (on) C.brand else C.onBrand); T(label, size = S.small * .92f, w = 5, color = if (on) C.brand else C.onBrand, align = TextAlign.Center, lines = 1)
         }
         bar.forEach { x -> one(x.label, x.icon, x.key == at) { app.go(x.key) } }
         if (rest.isNotEmpty()) one(app.t("more"), "more", rest.any { it.key == at }, more)
     }
 }
 @Composable
-private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) = Column(Modifier.width(240.dp).fillMaxHeight().background(C.brand).navigationBarsPadding().padding(12.dp), Arrangement.spacedBy(16.dp)) {
+private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) = Column(Modifier.width(256.dp).fillMaxHeight().background(C.brand).navigationBarsPadding().padding(20.dp), Arrangement.spacedBy(20.dp)) {
     val app = LocalApp.current
-    Row(Modifier.padding(start = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Logo(40.dp); T(app.info?.s("hospital") ?: "", Modifier.weight(1f), S.lead, 6, Color.White, lines = 2); Bell { open(Open.Notices) } }
-    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(4.dp)) {
-        (if (tabs.size > 7) GROUPS.map { g -> g to tabs.filter { it.group == g } }.filter { it.second.isNotEmpty() } else listOf("" to tabs)).forEach { (name, list) ->
-            if (name.isNotEmpty()) Small(name, Modifier.padding(start = 12.dp, top = 12.dp), C.onBrand)
-            list.forEach { x -> val on = x.key == at; Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CONTROL).background(if (on) Color.White else Color.Transparent).clickable(role = Role.Tab) { app.go(x.key) }.semantics { selected = on }.padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(x.icon, color = if (on) C.brand else C.onBrand); T(x.label, w = if (on) 6 else 5, color = if (on) C.brandDark else Color.White) } }
+    CompositionLocalProvider(LocalContentColor provides Color.White, LocalWall provides true) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Logo(); Column(Modifier.weight(1f)) { T(app.info?.s("hospital") ?: "", size = S.lead, w = 6, lines = 2); app.hat?.let { Small(hatName(it), lines = 1) } } }
+        @Composable fun line(icon: String, label: String, on: Boolean = false, low: Boolean = false, a11y: String? = null, count: String = "", press: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = if (low) 42.dp else 48.dp).clip(PILL).background(if (on) C.sun else Color.Transparent).clickable(role = if (low) Role.Button else Role.Tab, onClick = press).semantics { if (!low) selected = on; a11y?.let { contentDescription = it } }.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { val fore = if (on) C.brand else if (low) Color.White else C.onBrand; Icon(icon, 19.dp, fore); T(label, Modifier.weight(1f), 14.sp, 5, fore, lines = 1); if (count.isNotEmpty()) Tag(count, Tone.Warn) }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(2.dp)) {
+            (if (tabs.size > 7) GROUPS.map { g -> g to tabs.filter { it.group == g } }.filter { it.second.isNotEmpty() } else listOf("" to tabs)).forEach { (name, list) ->
+                if (name.isNotEmpty()) Small(name, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
+                list.forEach { x -> line(x.icon, x.label, x.key == at) { app.go(x.key) } }
+            }
         }
+        Column { Box(Modifier.fillMaxWidth().padding(bottom = 12.dp).height(1.dp).background(C.brandDark)); Small("Account and help", Modifier.padding(start = 16.dp, bottom = 4.dp))
+            line("bell", app.t("notices"), low = true, count = unread()) { open(Open.Notices) }
+            line("user", app.me?.s("name") ?: "", low = true, a11y = "Your account, ${app.me?.s("name")}") { open(Open.Menu) }
+            line("lock", if (app.me?.yes("password") == true) "Change password" else "Set a password", low = true) { open(Open.Password) }
+            if (app.hat != null) line("question", app.t("howItWorks"), low = true) { open(Open.Guide) } }
     }
-    Row(Modifier.fillMaxWidth().clip(CARD).background(C.brandDark).clickable(role = Role.Button) { open(Open.Menu) }.padding(10.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Face(app.me?.s("name") ?: "", 42.dp); Column(Modifier.weight(1f)) { T(app.me?.s("name") ?: "", w = 5, color = Color.White, lines = 1); app.hat?.let { Small(hatName(it), color = C.onBrand, lines = 1) } }; Icon("menu", 18.dp, Color.White) }
 }
 @Composable
 private fun Account(close: () -> Unit, password: () -> Unit, guide: () -> Unit) {
@@ -113,7 +126,7 @@ private fun Account(close: () -> Unit, password: () -> Unit, guide: () -> Unit) 
         Pick(app.t("language"), LANGS, app.lang) { app.changeLang(it) }
         if (app.hat?.isStaff == true) Small("Tasks and the journey are translated. Desk screens are in English.")
         Toggle(app.t("biggerText"), app.big) { app.changeBig(it) }
-        if (app.hat != null) Btn(app.t("howItWorks"), Look.Plain, "help", full = true, press = guide)
+        if (app.hat != null) Btn(app.t("howItWorks"), Look.Plain, "question", full = true, press = guide)
         Btn(if (app.me?.yes("password") == true) "Change password" else "Set a password", Look.Plain, "lock", full = true, press = password)
         if (app.waiting.isNotEmpty()) Sure(app.t("signOut"), "Sign out and lose ${app.waiting.size} not sent", Look.Plain, "out", full = true) { leave() } else Btn(app.t("signOut"), Look.Plain, "out", full = true) { leave() }
         Small("SevaCare", color = C.ink3)

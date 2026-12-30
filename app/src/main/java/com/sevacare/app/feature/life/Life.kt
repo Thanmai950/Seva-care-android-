@@ -19,8 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.sevacare.app.feature.insurance.photos
 
-private class Kind(val icon: String, val color: Color)
-private val LOOKS = mapOf("birth" to Kind("family", C.sea), "vaccine" to Kind("shield", C.green), "visit" to Kind("doctor", C.brand), "stay" to Kind("bed", C.slate), "operation" to Kind("theatre", C.insurer), "test" to Kind("lab", C.violet), "medicine" to Kind("pill", C.pink), "paper" to Kind("file", C.gold))
+private val LOOKS = mapOf("birth" to "family", "vaccine" to "shield", "visit" to "doctor", "stay" to "bed", "operation" to "theatre", "test" to "lab", "medicine" to "pill", "paper" to "file")
 private val SETS = listOf("everything" to emptyList(), "visitsWord" to listOf("visit", "stay", "operation"), "tests" to listOf("test"), "vaccines" to listOf("vaccine", "birth"), "medicines" to listOf("medicine"), "papersWord" to listOf("paper"))
 
 /** A life in order, newest first, with the hospital named on every line. */
@@ -31,11 +30,11 @@ fun Timeline(items: List<Row>, edit: Boolean = false, photo: (String) -> Unit = 
     val kinds = SETS.first { it.first == set }.second; val list = items.filter { kinds.isEmpty() || it["kind"] in kinds }
     if (list.isEmpty()) Empty(app.t("noRecords"), "file")
     list.groupBy { it.s("day").take(4) }.forEach { (year, all) -> Column(Modifier.fillMaxWidth()) {
-        T(year, Modifier.padding(top = 8.dp, bottom = 12.dp), S.lead, 6, C.brandDark, heading = true)
-        all.forEachIndexed { i, x -> val look = LOOKS[x["kind"]] ?: LOOKS.getValue("paper"); val here = x.yes("here"); val name = x.s("title")
+        T(year, Modifier.padding(top = 8.dp, bottom = 12.dp), S.lead, 6, heading = true)
+        all.forEachIndexed { i, x -> val look = LOOKS[x["kind"]] ?: "file"; val here = x.yes("here"); val name = x.s("title")
             Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.width(44.dp).fillMaxHeight(), Alignment.TopCenter) { Box(Modifier.width(3.dp).then(if (i == all.lastIndex) Modifier.height(24.dp) else Modifier.fillMaxHeight()).background(C.rail)); Box(Modifier.size(44.dp).background(look.color, CircleShape), Alignment.Center) { Icon(look.icon, 20.dp, Color.White) } }
-                Column(Modifier.weight(1f).padding(bottom = 14.dp).background(C.floor, CARD).padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.width(44.dp).fillMaxHeight(), Alignment.TopCenter) { Box(Modifier.width(3.dp).then(if (i == all.lastIndex) Modifier.height(24.dp) else Modifier.fillMaxHeight()).background(C.hair)); Box(Modifier.size(42.dp).background(if (i == 0) C.brand else C.deep, CircleShape), Alignment.Center) { Icon(look, 20.dp, if (i == 0) C.sun else C.brand) } }
+                Column(Modifier.weight(1f).padding(bottom = 14.dp).background(well, CARD).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(3.dp)) {
                     T(name, w = 6); x["detail"]?.let { T(it) }; Small(join(app.t("k_${x["kind"]}"), fullDate(x.s("day")), x["doctor"]))
                     Beside(6) { Icon("home", 14.dp, if (here) C.brandDark else C.ink2); Small(x.s("place"), color = if (here) C.brandDark else C.ink2, w = 5) }
                     if (x.yes("flagged")) Tag("Outside usual range", Tone.Warn, "alert")
@@ -78,11 +77,11 @@ private fun AddRecord(patientId: String, done: () -> Unit) {
 private fun BringRecord(patientId: String, done: () -> Unit) {
     val app = LocalApp.current; val d = doer(); val got = load("life.others", obj()); var from by remember { mutableStateOf<String?>(null) }; var code by typing(); var made by remember { mutableStateOf<Row?>(null) }
     made?.let { m ->
-        Panel { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { Tile("check", C.green); T(if (m.n("added") > 0) app.t("brought", "x" to m["added"]) else app.t("broughtNone"), size = S.lead, w = 6, align = TextAlign.Center); Muted(m.s("from"), align = TextAlign.Center); m.texts("allergies").forEach { Tag("Allergic to $it", Tone.Warn, "alert") } } }
+        Panel { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { Tile("check"); T(if (m.n("added") > 0) app.t("brought", "x" to m["added"]) else app.t("broughtNone"), size = S.lead, w = 6, align = TextAlign.Center); Muted(m.s("from"), align = TextAlign.Center); m.texts("allergies").forEach { Tag("Allergic to $it", Tone.Warn, "alert") } } }
         return Btn(app.t("gotIt"), full = true, press = done)
     }
     Show(got) { x -> Stack(16) {
-        Across(top = true) { Tile("home", C.brand); T(app.t("bringWhy"), Modifier.weight(1f)) }
+        Across(top = true) { Tile("home"); T(app.t("bringWhy"), Modifier.weight(1f)) }
         Pick(app.t("whichHospital"), x.rows("hospitals").map { it.id to it.s("name") }, from) { from = it }
         Field(app.t("theirCode"), code, { code = it }, x["sampleCode"]?.let { app.t("sampleCodeHint", "x" to it) }, keys = Keys.Capitals, max = 13)
         Send(d, app.t("bringNow"), from != null && code.isNotBlank()) { d.run("life.bring", obj("patientId" to patientId, "hospitalId" to from, "code" to code)) { made = it.row() } }
@@ -97,10 +96,10 @@ private fun ShareRecord(patientId: String) {
         Panel { Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { T(m.s("code"), size = S.head, w = 8, color = C.brandDark, align = TextAlign.Center); T(app.t("codeHint", "x" to if (app.server == Session.SAMPLE) "SevaCare" else app.server.substringAfter("://") + "/record"), align = TextAlign.Center); Muted(app.t("canSee", "x" to dayTime(m.n("until"))), align = TextAlign.Center) } }
         return Btn(app.t("gotIt"), full = true) { made = null }
     }
-    Across(top = true) { Tile("lock", C.insurer); T(app.t("shareWhy"), Modifier.weight(1f)) }
+    Across(top = true) { Tile("lock"); T(app.t("shareWhy"), Modifier.weight(1f)) }
     Field(app.t("shareTo"), to, { to = it }, max = 80); Pick(app.t("howLong"), listOf("1" to "1 ${app.t("hour")}", "24" to "24 ${app.t("hour")}", "168" to "7 ${app.t("days")}"), hours) { hours = it }
     Send(d, app.t("makeCode"), to.isNotBlank()) { d.run("life.share", obj("patientId" to patientId, "hours" to hours.toInt(), "for" to to)) { made = it.row(); to = "" } }
-    Rows(got.rows) { s -> val on = s.yes("on"); Stack(8, Modifier.padding(vertical = 12.dp)) {
+    Rows(got.rows) { s -> val on = s.yes("on"); Stack(8, Modifier.padding(16.dp)) {
         Across { Grow { T(s.s("to"), w = 6); Small(if (on) app.t("canSee", "x" to dayTime(s.n("until"))) else app.t("shareEnded")) }; if (on) Btn(app.t("stopNow"), Look.Danger, busy = d.busy == s.id, a11y = "${app.t("stopNow")}, ${s["to"]}") { d.run("life.stop", obj("id" to s.id), tag = s.id) } }
         val opens = s.rows("opens"); if (opens.isEmpty()) Small(app.t("notOpened")); opens.forEach { Small("${app.t("openedBy", "x" to it["by"])}, ${dayTime(it.n("at"))}", color = C.ink) }
     } }
@@ -108,15 +107,17 @@ private fun ShareRecord(patientId: String) {
 
 /** For a doctor at any other hospital: the patient's code opens their record, and the patient sees who looked. */
 @Composable
-fun OpenRecord(back: () -> Unit) {
-    val app = LocalApp.current; val d = doer(); var code by typing(); var who by typing(); var got by remember { mutableStateOf<Row?>(null) }
-    Page("Open a patient’s record", { if (got != null) { got = null; code = "" } else back() }, true) {
+fun OpenRecord(first: String = "", by: String = "", back: () -> Unit) {
+    val app = LocalApp.current; val d = doer(); var code by typing(first); var who by typing(by); var got by remember { mutableStateOf<Row?>(null) }
+    fun open() = d.run("life.open", obj("code" to code, "by" to who)) { got = it.row() }
+    LaunchedEffect(Unit) { if (first.isNotBlank() && by.isNotBlank()) open() }
+    Page("Patient record", { if (got != null) { got = null; code = "" } else back() }, true, kick = "Access & security", sub = "Open a shared record with the 10-letter code from the patient. No sign-in needed.", deep = true) {
         val x = got
         if (x != null) { val p = x.row("patient")!!; val ill = p.texts("allergies")
             Card { Across { Face(p.s("name"), 58.dp); Grow { T(p.s("name"), size = S.lead, w = 6); Small(join(p["sex"], age(p["dob"])?.let { "$it years" }, p["blood"]?.let { "blood group $it" })) } }; if (ill.isNotEmpty()) Notice("Allergic to ${ill.joinToString(", ")}"); Small("Shared by the patient through ${x["hospital"]}. ${app.t("canSee", "x" to dayTime(x.n("until")))}") }
             Card { Timeline(x.rows("items")) }; Btn("Close this record", Look.Plain) { got = null; code = "" }
-        } else Card { Across(top = true) { Tile("lock", C.insurer); T("The patient makes a code in their app and gives it to you. They choose how long it works, and they can see that you opened it.", Modifier.weight(1f)) }
+        } else Card { Across(top = true) { Tile("lock"); T("The patient makes a code in their app and gives it to you. They choose how long it works, and they can see that you opened it.", Modifier.weight(1f)) }
             Field("Code from the patient", code, { code = it }, keys = Keys.Capitals, max = 13); Field("Your name and hospital", who, { who = it }, "The patient will see this", max = 80)
-            Send(d, "Open the record", code.isNotBlank() && who.isNotBlank()) { d.run("life.open", obj("code" to code, "by" to who)) { got = it.row() } } }
+            Send(d, "Open the record", code.isNotBlank() && who.isNotBlank()) { open() } }
     }
 }

@@ -20,7 +20,9 @@ private val STAGE = mapOf("to_send" to ("Send first request" to "todo"), "final_
 fun Claims(id: String?) {
     val app = LocalApp.current; val got = load("claims.list"); var q by typing(); val x = got.row; val all = x?.rows("claims") ?: emptyList()
     val open = all.find { it.id == id }; if (open != null) return Claim(open, x!!.s("hospital"))
-    Page("Claims") { Show(got) {
+    fun side(c: Row) = if (c["query"] != null) "todo" else STAGE[c["stage"]]?.second
+    val asks = all.count { it["query"] != null }
+    Page("Pending claims", deep = true, big = x?.let { short(all.filter { side(it) != "done" }.sumOf { it.num("final_asked") ?: it.num("asked") ?: it.n("expected") }) }, sub = "${all.count { side(it) == "todo" }} for us to send, ${all.count { side(it) == "insurer" }} with the insurer", alert = if (asks > 0) "$asks ${if (asks == 1) "question" else "questions"} to answer" else null) { Show(got) {
         if (all.size > 6) Search(q, { q = it }, "Find a claim", "Name, insurer or policy number")
         val groups = listOf("todo" to "For us to send", "insurer" to "With the insurer", "done" to "Answered").map { (key, name) -> Triple(key, name, all.filter { (if (it["query"] != null) "todo" else STAGE[it["stage"]]?.second) == key && matches(q, it.row("visit")?.row("patient")?.get("name"), it["insurer"], it["policyNo"]) }.sortedBy { it.num("clock_at") ?: Long.MAX_VALUE }) }
         @Composable fun column(g: Triple<String, String, List<Row>>) = Section("${g.second}, ${g.third.size}") { if (g.third.isEmpty()) Muted("Nothing here"); g.third.forEach { c -> ClaimCard(c, g.first) { app.go("claims", c.id) } } }
@@ -29,7 +31,7 @@ fun Claims(id: String?) {
 }
 @Composable
 private fun ClaimCard(c: Row, group: String, open: () -> Unit) = Card(press = open) {
-    Across { Face(c.row("visit")?.row("patient")?.s("name") ?: "", 44.dp); T(c.row("visit")?.row("patient")?.s("name") ?: "", Modifier.weight(1f), w = 6); c.num("clock_at")?.let { Wait(it, c.num("clock_min")) } }; Small(c.s("insurer"))
+    Across { Face(c.row("visit")?.row("patient")?.s("name") ?: "", 44.dp); T(c.row("visit")?.row("patient")?.s("name") ?: "", Modifier.weight(1f), w = 6) }; Small(c.s("insurer")); c.num("clock_at")?.let { Wait(it, c.num("clock_min")) }
     Ends { Wrap { if (c["query"] != null) Tag("Reply to a question", Tone.Warn, "alert") else Tag(STAGE[c["stage"]]?.first ?: "", if (c["stage"] == "rejected") Tone.Bad else if (group == "done") Tone.Good else Tone.Plain); val missing = c.texts("missing").size; if (c["ask"] != null) Tag("Family asked", icon = "family") else if (group == "todo" && missing > 0) Tag("$missing missing", Tone.Warn, "file") }
         T(rupees(listOf("final_ok", "final_asked", "pre_ok", "asked", "expected").firstNotNullOfOrNull { c.num(it) } ?: 0), w = 6) }
 }

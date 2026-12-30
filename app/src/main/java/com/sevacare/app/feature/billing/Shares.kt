@@ -22,7 +22,7 @@ import kotlinx.coroutines.delay
 fun SplitBar(insurer: Long, you: Long) {
     val app = LocalApp.current
     Stack(8) {
-        Row(Modifier.fillMaxWidth().height(18.dp), Arrangement.spacedBy(2.dp)) { if (insurer > 0) Box(Modifier.weight(insurer.toFloat()).fillMaxHeight().background(C.insurer, RoundedCornerShape(topStart = 9.dp, bottomStart = 9.dp))); if (you > 0) Box(Modifier.weight(you.toFloat()).fillMaxHeight().background(C.sea, RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp))) }
+        Row(Modifier.fillMaxWidth().height(18.dp), Arrangement.spacedBy(2.dp)) { if (insurer > 0) Box(Modifier.weight(insurer.toFloat()).fillMaxHeight().background(C.brand, RoundedCornerShape(topStart = 9.dp, bottomStart = 9.dp))); if (you > 0) Box(Modifier.weight(you.toFloat()).fillMaxHeight().background(C.coral, RoundedCornerShape(topEnd = 9.dp, bottomEnd = 9.dp))) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { Column { Beside { Dot("insurance"); Muted(app.t("insurancePays")) }; T(rupees(insurer), w = 6) }; Column(horizontalAlignment = Alignment.End) { Beside { Dot("family"); Muted(app.t("youPay")) }; T(rupees(you), w = 6) } }
     }
 }

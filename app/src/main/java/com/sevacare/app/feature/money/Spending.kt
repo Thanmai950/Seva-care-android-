@@ -18,7 +18,8 @@ import com.sevacare.app.feature.board.MONEY_NAMES
 @Composable
 fun Spending() {
     val app = LocalApp.current; val got = load("expenses.list"); var open by remember { mutableStateOf(false) }
-    Page("Spending", narrow = true, aside = if (app.role == "admin") ({ Btn("Add spending", icon = "plus") { open = true } }) else null) { Show(got) { x -> val list = x.rows("list"); if (list.isEmpty()) Empty("Record salaries, rent, purchases and repairs here, so reports show what is left", "price")
+    val all = got.row?.rows("list"); val held = all?.count { it["status"] == "waiting" } ?: 0
+    Page("Spending", deep = true, big = all?.let { short(it.filter { e -> e["status"] == "recorded" && e.s("day").take(7) == today().take(7) }.sumOf { e -> e.n("amount") }) }, sub = "recorded this month", alert = if (held > 0) "$held waiting for approval" else null, aside = if (app.role == "admin") ({ Btn("Add spending", icon = "plus") { open = true } }) else null) { Show(got) { x -> val list = x.rows("list"); if (list.isEmpty()) Empty("Record salaries, rent, purchases and repairs here, so reports show what is left", "price")
         Rows(list) { e -> Item { Grow(4) { T(e.s("payee"), w = 5); Small("${MONEY_NAMES[e["category"]]}, ${dateLabel(e.s("day"))}"); if (e["status"] == "waiting") Tag("Waiting for approval", Tone.Warn) else if (e["status"] != "recorded") Tag("Declined") }; T(rupees(e.n("amount")), w = 6) } }
     } }
     if (open) Sheet("Add spending", { open = false }) { val d = doer(); var cat by remember { mutableStateOf<String?>(null) }; var payee by typing(); var amount by typing(); var day by typing(today())

@@ -23,7 +23,7 @@ private fun lines(x: String) = x.split('\n', ',').map { it.trim() }.filter { it.
 fun Details(x: Row, back: () -> Unit) {
     val app = LocalApp.current; val d = doer(); val saved = x.yes("saved"); val chair = "chairman" in x.texts("jobs")
     var name by typing(if (saved) x.s("name") else ""); var phone by typing(x.s("phone")); var address by typing(x.s("address")); var depts by typing(x.texts("departments").joinToString("\n")); var theatres by typing(x.texts("theatres").ifEmpty { listOf("Theatre 1") }.joinToString("\n")); var fee by typing(typed(x.num("consultFee"))); var limit by typing(typed(x.num("approveAbove"))); var kind by typing(x["kind"] ?: "hospital"); var parts by remember { mutableStateOf(if (saved) x.texts("parts") else PRESET.getValue("hospital")) }
-    Page("Hospital details", back, true) {
+    Page("Hospital details", back, true, kick = "Setup") {
         Field("Hospital name", name, { name = it }); Field("Phone for patients (optional)", phone, { phone = it }, keys = Keys.Phone); Field("Address (optional)", address, { address = it }); Pick("What are you setting up?", listOf("clinic" to "Clinic, no beds", "hospital" to "Hospital", "large" to "Hospital with theatres"), kind) { kind = it; parts = PRESET.getValue(it) }
         Section("What you offer") { PARTS.filter { "wards" in parts || it.key !in listOf("theatre", "blood") }.forEach { p -> Toggle(p.name, p.key in parts, p.note) { on -> parts = if (on) parts + p.key else parts - p.key } } }
         Field("Departments", depts, { depts = it }, "One on each line, for example General medicine", many = true); if ("theatre" in parts && "wards" in parts) Field("Operation theatres", theatres, { theatres = it }, "One on each line", many = true)

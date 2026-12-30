@@ -22,7 +22,8 @@ import com.sevacare.app.feature.patient.Book
 fun FrontDesk() {
     val app = LocalApp.current; val got = load("desk.today"); val d = doer(); var q by typing(); var open by remember { mutableStateOf<String?>(null) }; var pick by remember { mutableStateOf<Row?>(null) }; val close = { open = null }
     val found = load("patients.search", if (q.trim().length > 2) obj("q" to q) else null)
-    Page("Front desk", aside = { if (app.has("wards")) Btn("Emergency", Look.Danger, "alert") { open = "emergency" }; Btn("Check a pass", Look.Plain, "shield") { open = "pass" }; Btn("New patient", icon = "plus") { d.error = null; open = "new" } }) { Show(got) { x ->
+    val now = got.row?.rows("opd")
+    Page("Front desk", big = now?.count { it["status"] !in listOf("booked", "ended") }?.toString(), sub = "patients here now", side = now?.let { l -> "${l.count { it["status"] == "booked" }}" to "still expected" }, aside = { if (app.has("wards")) Btn("Emergency", Look.Danger, "alert") { open = "emergency" }; Btn("Check a pass", Look.Plain, "shield") { open = "pass" }; Btn("New patient", icon = "plus") { d.error = null; open = "new" } }) { Show(got) { x ->
         val opd = x.rows("opd"); val coming = opd.filter { it["status"] == "booked" }; val here = opd.filter { it["status"] !in listOf("booked", "ended") }; val ipd = x.rows("ipd")
         Search(q, { q = it }, "Find a patient", "Name, phone number or hospital number")
         if (found.data != null) { if (found.rows.isEmpty()) Muted("No match. Register them as a new patient") else Rows(found.rows) { p -> Go(p.s("name"), join(p["uhid"], p["phone"]), before = { Face(p.s("name"), 44.dp) }) { pick = p } } }

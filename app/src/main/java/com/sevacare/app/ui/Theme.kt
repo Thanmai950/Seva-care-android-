@@ -15,27 +15,20 @@ import com.sevacare.app.R
 import com.sevacare.app.core.Session
 
 /**
- * Clear blue: a calm blue wall, white cards on a pale floor, and one colour with an icon for each department.
- * Amber marks the one next step. The same colours as the website.
+ * Dark green and lime, from the hospital's own drawings. A deep green head carries the one number that matters,
+ * a white sheet lies under it, rows are warm white cards, and lime marks the one thing to press next.
+ * The same colours as the website.
  */
 object C {
-    val brand = Color(0xFF1657E8); val brandDark = Color(0xFF0F45C2); val night = Color(0xFF0B2F8A); val onBrand = Color(0xFFDCE7FF); val sky = Color(0xFFEAF1FF)
-    val sun = Color(0xFFFFB627); val floor = Color(0xFFF4F7FE); val rail = Color(0xFFC9D9FB)
-    val ink = Color(0xFF10214B); val ink2 = Color(0xFF4F5D82); val ink3 = Color(0xFF5F6C90)
-    val hair = Color(0xFFDCE5F6); val edge = Color(0xFF7F8DB1); val soft = Color(0xFFA9B6D3)
-    val bad = Color(0xFFB3261E); val badSoft = Color(0xFFFDE8E6); val good = Color(0xFF0B6B4A); val goodSoft = Color(0xFFE0F5EC); val warn = Color(0xFF834700); val warnSoft = Color(0xFFFFF1DC)
-    val focus = Color(0xFFFF7A00); val insurer = Color(0xFFD85A06)
-    /** Colours for the icons of services. They are the departments' colours. */
-    val pink = Color(0xFFD0306A); val violet = Color(0xFF7A4DE8); val green = Color(0xFF0B8457); val gold = Color(0xFFA86A00); val teal = Color(0xFF0B7F8E); val sea = Color(0xFF0A7FA3); val slate = Color(0xFF3B4F86); val red = Color(0xFFD42B26)
-    /** Every department has its own colour, on dots and on the journey line. */
-    fun of(who: String?) = when (who) {
-        "doctor" -> brand; "nurse" -> pink; "lab" -> violet; "pharmacy" -> green; "billing" -> gold
-        "insurance", "insurer" -> insurer; "support" -> teal; "family" -> sea; else -> slate
-    }
+    val brand = Color(0xFF073B3A); val brandDark = Color(0xFF114E4D); val onBrand = Color(0xFFB9DFDD)
+    val sun = Color(0xFFC8F560); val floor = Color(0xFFFAF8F3); val deep = Color(0xFFF1EEE6)
+    val ink = Color(0xFF141918); val ink2 = Color(0xFF5C6361); val ink3 = Color(0xFF656C6A)
+    val hair = Color(0xFFE6E2D8); val edge = Color(0xFF8C9390); val coral = Color(0xFFFF7A59)
+    val bad = Color(0xFF8E2A12); val badSoft = Color(0xFFFFEAE4); val good = brand; val goodSoft = Color(0xFFEFFBCE); val warn = Color(0xFF3D1206); val warnSoft = badSoft
 }
 class Sizes(big: Boolean) {
-    val small = if (big) 17.sp else 14.sp; val body = if (big) 19.sp else 16.sp; val lead = if (big) 21.sp else 18.sp
-    val title = if (big) 27.sp else 24.sp; val head = if (big) 35.sp else 30.sp; val huge = if (big) 57.sp else 52.sp
+    val small = if (big) 16.sp else 13.sp; val body = if (big) 18.sp else 15.sp; val lead = if (big) 21.sp else 18.sp
+    val title = if (big) 26.sp else 22.sp; val head = if (big) 37.sp else 32.sp; val huge = if (big) 57.sp else 52.sp
 }
 val LocalSizes = staticCompositionLocalOf { Sizes(false) }
 val S: Sizes @Composable @ReadOnlyComposable get() = LocalSizes.current
@@ -56,6 +49,6 @@ fun SevaTheme(app: Session, content: @Composable () -> Unit) {
     fun style(s: TextUnit, w: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = face, fontSize = s, fontWeight = w, lineHeight = s * 1.4f)
     val base = style(sizes.body); val strong = style(sizes.title, FontWeight.ExtraBold)
     val type = Typography(displayLarge = strong, displayMedium = strong, displaySmall = strong, headlineLarge = strong, headlineMedium = strong, headlineSmall = strong, titleLarge = strong, titleMedium = style(sizes.lead, FontWeight.Bold), titleSmall = base, bodyLarge = base, bodyMedium = base, bodySmall = style(sizes.small), labelLarge = style(sizes.body, FontWeight.SemiBold), labelMedium = style(sizes.small, FontWeight.SemiBold), labelSmall = style(sizes.small))
-    val colors = lightColorScheme(primary = C.brand, onPrimary = Color.White, primaryContainer = C.sky, onPrimaryContainer = C.ink, secondary = C.brand, onSecondary = Color.White, secondaryContainer = C.sky, onSecondaryContainer = C.ink, tertiary = C.brand, background = C.floor, onBackground = C.ink, surface = Color.White, onSurface = C.ink, surfaceVariant = C.floor, onSurfaceVariant = C.ink2, surfaceTint = Color.White, outline = C.edge, outlineVariant = C.hair, error = C.bad, onError = Color.White, errorContainer = C.badSoft, onErrorContainer = C.bad, surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = C.floor, scrim = C.ink)
+    val colors = lightColorScheme(primary = C.brand, onPrimary = Color.White, primaryContainer = C.goodSoft, onPrimaryContainer = C.ink, secondary = C.brand, onSecondary = Color.White, secondaryContainer = C.goodSoft, onSecondaryContainer = C.ink, tertiary = C.brand, background = C.floor, onBackground = C.ink, surface = Color.White, onSurface = C.ink, surfaceVariant = C.floor, onSurfaceVariant = C.ink2, surfaceTint = Color.White, outline = C.edge, outlineVariant = C.hair, error = C.bad, onError = Color.White, errorContainer = C.badSoft, onErrorContainer = C.bad, surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = C.floor, scrim = C.ink)
     MaterialTheme(colorScheme = colors, typography = type) { CompositionLocalProvider(LocalSizes provides sizes, LocalContentColor provides C.ink, LocalTextStyle provides base, content = content) }
 }

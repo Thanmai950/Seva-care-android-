@@ -23,7 +23,7 @@ fun MyBill() {
     Show(home) { x ->
         val ended = care.row?.rows("visits") ?: emptyList(); val cover = x.row("access")?.yes("pay") == true && app.has("insurance"); val id = old ?: x.row("visit")?.id
         if (id != null) key(id) { BillView(id, if (old != null) ({ old = null }) else null, if (old != null) emptyList() else ended, old == null && cover) { old = it } }
-        else Page(app.t("bill"), narrow = true) { if (ended.isNotEmpty()) PastBills(ended) { old = it } else Empty("Bills will appear here once you check in", "bill"); if (cover) MyInsurance(app.pid) }
+        else Page(app.t("bill"), kick = app.hat?.name) { if (ended.isNotEmpty()) PastBills(ended) { old = it } else Empty("Bills will appear here once you check in", "bill"); if (cover) MyInsurance(app.pid) }
     }
 }
 @Composable private fun PastBills(list: List<Row>, open: (String) -> Unit) = Section("Earlier visits") { Rows(list) { v -> Go(dateLabel(v.s("date")), listOfNotNull(v.row("doctor")?.get("name"), v["reason"]).joinToString(". ")) { open(v.id) } } }
@@ -37,13 +37,14 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
     val mine = x.rows("shares").find { it["status"] == "open" && it["phone"] == app.me?.get("phone") }; val canPay = x.row("access")!!.yes("pay") && due > 0 && !x.yes("ended")
     val status = when (b["insurerStatus"]) { "estimate" -> app.t("estimate") to Tone.Warn; "confirmed" -> app.t("confirmed") to Tone.Good; "rejected" -> app.t("rejectedByInsurer") to Tone.Bad; else -> null }
     fun pay(s: Row?) { share = s; open = "pay" }
-    Page(if (x.row("access")!!.yes("family")) app.t("bill") else patient.s("name"), back, aside = if (b.rows("lines").isNotEmpty()) ({ PaperButton(visitId, "bill", app.t("printBill")) }) else null) { Columns({
+    val head = if (!x.row("access")!!.yes("family")) patient.s("name") else if (due < 0) "The hospital owes you" else app.t(if (mine != null) "yourShare" else "toPay")
+    Page(head, back, deep = true, big = rupees(mine?.n("amount") ?: kotlin.math.abs(due)), sub = if (policy != null) app.t("coversLine", "x" to rupees(b.n("total")), "y" to rupees(b.n("insurer"))) else "${app.t("total")} ${rupees(b.n("total"))}", aside = if (b.rows("lines").isNotEmpty()) ({ PaperButton(visitId, "bill", app.t("printBill")) }) else null) { Columns({
         Card {
             Ends { Column { Muted(app.t("total")); T(rupees(b.n("total")), size = S.head, w = 6) }; status?.let { Tag(it.first, it.second) } }
             if (policy != null) SplitBar(b.n("insurer"), b.n("you"))
             Stack(4) { Amount(app.t("paidSoFar"), rupees(b.n("paid"))); Across { T(if (due < 0) "The hospital owes you" else app.t("toPay"), Modifier.weight(1f), S.lead, 6); T(rupees(kotlin.math.abs(due)), size = S.title, w = 6) } }
             mine?.let { m -> Notice(Tone.Warn, "family") { T("Your share is ${rupees(m.n("amount"))}"); if (canPay) Btn(app.t("payNow", "x" to rupees(m.n("amount"))), Look.Line) { pay(m) } } }
-            Wrap(12) { if (canPay) { Btn(if (mine != null) "Pay all ${rupees(due)}" else if (locked) app.t("payNow", "x" to rupees(due)) else "Pay an advance", if (mine != null) Look.Plain else Look.Main) { pay(null) }; Btn(app.t("split"), Look.Plain, "family") { open = "split" } }; if (ipd && !locked) Btn(app.t("compareRooms"), Look.Plain, "bed") { open = "rooms" } }
+            Wrap(12) { if (canPay) { Btn(if (mine != null) "Pay all ${rupees(due)}" else if (locked) app.t("payNow", "x" to rupees(due)) else "Pay an advance", if (mine != null) Look.Plain else Look.Main, full = mine == null) { pay(null) }; Btn(app.t("split"), Look.Plain, "family") { open = "split" } }; if (ipd && !locked) Btn(app.t("compareRooms"), Look.Plain, "bed") { open = "rooms" } }
             if (ipd && !locked) Small("The final bill opens after the doctor says it is time to go home. Until then you can pay an advance.")
         }
         if (desk != null) BillDesk(x, visitId, desk)
@@ -52,7 +53,7 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
         if (past.isNotEmpty()) PastBills(past, pick); if (cover) MyInsurance(patient.id)
     }, {
         Section(app.t("allCharges")) {
-            Rows(b.rows("lines")) { l -> val q = l.n("qty"); Stack(4, Modifier.padding(vertical = 10.dp)) { Across(top = true) { T(if (l["category"] == "room") "${ROOM_NAME[l["label"]] ?: l["label"]}, $q ${if (q > 1) "days" else "day"}" else l.s("label") + if (q > 1) " × $q" else "", Modifier.weight(1f), w = 5); T(rupees(l.n("amount")), w = 5) }
+            Rows(b.rows("lines")) { l -> val q = l.n("qty"); Stack(4, Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { Across(top = true) { T(if (l["category"] == "room") "${ROOM_NAME[l["label"]] ?: l["label"]}, $q ${if (q > 1) "days" else "day"}" else l.s("label") + if (q > 1) " × $q" else "", Modifier.weight(1f), w = 5); T(rupees(l.n("amount")), w = 5) }
                 if ((policy != null || l["why"] == "discount") && l.n("you") != 0L) Across(top = true) { Small(if (l["why"] in listOf("covered", "no_policy")) "" else app.t("w_${l["why"]}"), Modifier.weight(1f)); Small("${app.t("youPay")} ${rupees(l.n("you"))}", color = C.warn, w = 5) } } }
             if (b.n("copay") > 0) Amount(app.t("copay", "x" to policy?.get("copay")), rupees(b.n("copay"))); if (b.n("overLimit") > 0) Amount("Above the cover left in the policy", rupees(b.n("overLimit"))); if (b.n("cut") > 0) Amount("Cut by the insurer in the final approval", rupees(b.n("cut")))
         }

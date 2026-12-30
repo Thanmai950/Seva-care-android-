@@ -21,7 +21,8 @@ class RulesTest {
     }
     @Test fun `every icon the app asks for exists`() {
         val names = used("""\bIcon(?:Btn)?\("([a-z]+)"""") + used("""icon = "([a-z]+)"""") + used("""Look\.\w+, "([a-z]+)"""") + used("""Empty\("[^"]*", "([a-z]+)"""")
-        assertTrue(names.size > 40); assertEquals(emptyList<Any>(), names.filter { it.second !in ICONS })
+        // "mark" is the logo, drawn in Basics.kt.
+        assertTrue(names.size > 40); assertEquals(emptyList<Any>(), names.filter { it.second !in ICONS && it.second != "mark" })
     }
     @Test fun `money is grouped the Indian way and read back exactly`() {
         assertEquals("₹12,34,567", rupees(1_234_567_00)); assertEquals("₹999.05", rupees(999_05)); assertEquals("−₹1,000", rupees(-1000_00)); assertEquals("₹0", rupees(0))

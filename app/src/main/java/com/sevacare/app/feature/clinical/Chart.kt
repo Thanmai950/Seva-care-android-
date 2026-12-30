@@ -25,14 +25,14 @@ private val SHEET = mapOf("vitals" to "Readings", "note" to "Note", "medicine" t
 @Composable
 fun Chart(visitId: String, back: (() -> Unit)?) {
     val app = LocalApp.current; val got = load("chart", obj("visitId" to visitId)); val d = doer(); var open by remember { mutableStateOf<String?>(null) }; var whole by remember { mutableStateOf(false) }
-    if (whole) got.row?.row("visit")?.row("patient")?.let { p -> androidx.activity.compose.BackHandler { whole = false }; return Page(p.s("name"), { whole = false }, true) { Life(p.id) } }
+    if (whole) got.row?.row("visit")?.row("patient")?.let { p -> androidx.activity.compose.BackHandler { whole = false }; return Page(p.s("name"), { whole = false }, true, kick = "Health since birth") { Life(p.id) } }
     val x = got.row ?: return Page("Patient", back) { Loading(got.error) }
     val v = x.row("visit")!!; val p = v.row("patient")!!; val doc = app.role == "doctor"; val live = !v.yes("ended"); val active = live && !v.yes("locked"); val opd = v["kind"] == "opd"; val status = v.s("status"); val bed = v.row("bed"); val allergies = p.texts("allergies")
     val sent = app.waiting.filter { it.failed == null }.map { it to Row(it.input) }; val unsent = sent.filter { it.second["visitId"] == visitId }; val on = mapOf("visitId" to visitId).toList().toTypedArray()
     fun start(o: String) { d.error = null; open = o }; val close = { open = null }
-    Page(top = { Across { back?.let { IconBtn("back", "Back to patients", if (wideScreen) C.ink else Color.White, press = it) }; Face(p.s("name"), 58.dp); Grow { T(p.s("name"), size = S.title, w = 6, heading = true); Small(join(age(p["dob"])?.let { "$it years" }, p["sex"], p["uhid"])) } } }) {
+    Page(p.s("name"), back, kick = if (bed != null) "${bed["ward"]}, ${bed["number"]}" else "Token ${v["token"]}", sub = join(age(p["dob"])?.let { "$it years" }, p["sex"], p["uhid"], x["blood"])) {
         Card {
-            T("${if (bed != null) "${bed["ward"]}, ${bed["number"]}" else "Token ${v["token"]}"}. ${v.s("reason")}", w = 5); x["blood"]?.let { Tag("Blood group $it", Tone.Bad, "blood") }
+            T(v.s("reason"), w = 5)
             if (allergies.isNotEmpty()) Notice("Allergic to ${allergies.joinToString(", ")}") else Small("No known allergies recorded")
             if (live) Btn(if (doc) "Correct allergies or blood group" else "Correct allergies", Look.Quiet, "edit") { start("allergy") }
         }
@@ -94,9 +94,9 @@ private fun Doses(x: Row, sent: List<String?>, doc: Boolean, d: Doer) {
     } }
 }
 @Composable
-private fun OrderRow(o: Row, canStop: Boolean, d: Doer) = Stack(8, Modifier.padding(vertical = 10.dp)) {
+private fun OrderRow(o: Row, canStop: Boolean, d: Doer) = Stack(8, Modifier.padding(16.dp)) {
     val i = o.row("details") ?: Row(NOTHING); val medicine = o["kind"] == "medicine"; val status = o["status"]; val bad = o.yes("flagged"); val outside = i.yes("outside")
-    Across { Tile(if (medicine) "pill" else "lab", if (medicine) C.pink else C.violet); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) "Outside range" else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> "In the lab"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
+    Across { Tile(if (medicine) "pill" else "lab"); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) "Outside range" else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> "In the lab"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
     if (medicine) Small("${i["dose"]} at ${i.texts("times").joinToString(", ")} for ${i["days"]} days" + (if (outside) ". Bought from any pharmacy" else "") + (i["allergyReason"]?.let { ". Given despite allergy: $it" } ?: "")); o["result"]?.let { T(it) }
     if (canStop && (status == "open" || (status == "done" && outside))) Sure("Stop this order", "Yes, stop ${o["name"]}", Look.Quiet, busy = d.busy == o.id, a11y = "Stop this order: ${o["name"]}") { d.run("order.cancel", obj("id" to o.id), "Stopped", o.id) }
 }

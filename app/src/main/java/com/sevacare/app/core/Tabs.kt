@@ -9,11 +9,11 @@ val GROUPS = listOf("Hospital", "Money", "People", "You")
 
 /** Words that patients and ward support see are translated. The desks are in English. */
 private val TABS = listOf(
-    Tab("home", "t:home", "home", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:care", "care", "You"), Tab("help", "t:help", "help", "You"), Tab("family", "t:family", "family", "You"),
-    Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("work", "t:myWork", "calendar", "You"), Tab("patients", "Patients", "doctor", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
+    Tab("home", "t:home", "home", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:care", "care", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
+    Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
     Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"),
-    Tab("orders", "Medicines", "pill", "Hospital"), Tab("stock", "Stock", "box", "Hospital"), Tab("blood", "Blood bank", "blood", "Hospital"), Tab("today", "Today", "chart", "Hospital"), Tab("reports", "Reports", "price", "Hospital"), Tab("votes", "Votes", "vote", "Hospital"),
-    Tab("approvals", "Approvals", "check", "Money"), Tab("salaries", "Salaries", "wallet", "Money"), Tab("spending", "Spending", "bill", "Money"), Tab("staff", "Staff", "staff", "People"), Tab("rota", "Rota", "clock", "People"), Tab("activity", "Activity", "log", "People"), Tab("setup", "Setup", "setup", "Hospital"),
+    Tab("orders", "Medicines", "pill", "Hospital"), Tab("stock", "Stock", "box", "Hospital"), Tab("blood", "Blood bank", "blood", "Hospital"), Tab("today", "Today", "home", "Hospital"), Tab("reports", "Reports", "chart", "Hospital"), Tab("votes", "Votes", "vote", "Hospital"),
+    Tab("approvals", "Approvals", "check", "Money"), Tab("salaries", "Salaries", "wallet", "Money"), Tab("spending", "Spending", "price", "Money"), Tab("staff", "Staff", "staff", "People"), Tab("rota", "Rota", "clock", "People"), Tab("activity", "Activity", "log", "People"), Tab("setup", "Setup", "setup", "Hospital"),
 ).associateBy { it.key }
 
 private val ROLE = mapOf(

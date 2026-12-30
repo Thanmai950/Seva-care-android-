@@ -28,8 +28,8 @@ import com.sevacare.app.core.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(heading: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 560.dp, shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
-        CompositionLocalProvider(LocalRoom provides 520.dp, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 560.dp, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
+        CompositionLocalProvider(LocalRoom provides 520.dp, LocalFirst provides false, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) { T(heading, Modifier.weight(1f), S.lead, 6, heading = true); IconBtn("close", "Close", press = close) }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp), content = content)
         }
@@ -43,7 +43,7 @@ fun Printer(title: String, html: String) {
     // The server escapes every value it puts on a page, and no script or network is allowed in it.
     val page = remember(html) { WebView(context).apply { settings.javaScriptEnabled = false; settings.blockNetworkLoads = true; settings.allowFileAccess = false; settings.builtInZoomControls = true; settings.displayZoomControls = false; settings.useWideViewPort = true; settings.loadWithOverviewMode = true; loadDataWithBaseURL(null, html, "text/html", "utf-8", null) } }
     DisposableEffect(page) { onDispose { page.destroy() } }
-    AndroidView({ page }, Modifier.fillMaxWidth().height(440.dp).clip(CONTROL).border(1.dp, C.soft, CONTROL))
+    AndroidView({ page }, Modifier.fillMaxWidth().height(440.dp).clip(CONTROL).border(1.dp, C.hair, CONTROL))
     Btn("Print or save as PDF", icon = "print", full = true) { (context.getSystemService(Context.PRINT_SERVICE) as PrintManager).print(title, page.createPrintDocumentAdapter(title), PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build()) }
 }
 /** The bill, the prescription or discharge summary, or the test reports of one visit. */

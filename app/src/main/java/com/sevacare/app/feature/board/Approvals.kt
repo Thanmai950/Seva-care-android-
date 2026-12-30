@@ -19,7 +19,8 @@ private val KIND = mapOf("discount" to "Discount", "salaries" to "Salaries", "sp
 @Composable
 fun Approvals() {
     val app = LocalApp.current; val got = load("requests.list"); val leaves = load("leaves.list"); val d = doer(); val chair = app.role == "chairman"; var set by remember { mutableStateOf(false) }
-    Page("Approvals", narrow = true, aside = if (chair) ({ Btn("Change limit", Look.Plain, "setup") { d.error = null; set = true } }) else null) { Show(got) { x -> val limit = x.num("limit"); val (open, past) = x.rows("list").partition { it["status"] == "open" }; val asked = leaves.rows.filter { it["status"] == "asked" }
+    val wait = got.row?.let { it.rows("list").count { r -> r["status"] == "open" } + leaves.rows.count { l -> l["status"] == "asked" } }
+    Page("Approvals", deep = true, big = wait?.toString(), sub = "waiting for a decision", aside = if (chair) ({ Btn("Change limit", Look.Plain, "setup") { d.error = null; set = true } }) else null) { Show(got) { x -> val limit = x.num("limit"); val (open, past) = x.rows("list").partition { it["status"] == "open" }; val asked = leaves.rows.filter { it["status"] == "asked" }
         Muted(if (limit == null) "There is no limit set, so an administrator can approve any amount." else "${if (chair) "You decide" else "The chairman decides"} on anything above ${rupees(limit)}."); if (!set) Problem(d); if (open.isEmpty() && asked.isEmpty()) Empty("Nothing is waiting for a decision")
         open.forEach { r -> val amount = rupees(r.n("amount")); Card {
             Ends { Tag(KIND[r["kind"]] ?: "Spending"); Small("${r["by"]}, ${dayTime(r.n("created_at"))}") }; Column { T(amount, size = S.title, w = 6); T(r.s("reason")); r.row("bill")?.let { Small("Patient ${r["uhid"]}. Bill ${rupees(it.n("total"))}, left to pay ${rupees(it.n("due"))}") } }

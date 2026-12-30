@@ -18,7 +18,7 @@ import com.sevacare.app.shared.ROOM_NAME
 @Composable
 fun Wards(x: Row, back: () -> Unit) {
     var open by remember { mutableStateOf<Row?>(null) }; val wards = x.rows("wards")
-    Page("Wards and beds", back, true, { Btn("Add a ward", icon = "plus") { open = Row(NOTHING) } }) { if (wards.isEmpty()) Empty("Add your first ward. Its beds are numbered for you", "bed"); Rows(wards) { w -> val beds = w.rows("beds"); Item({ open = w }) { Grow { T(w.s("ward"), w = 6); Small("${ROOM_NAME[w["category"]]}, ${plural(beds.size, "bed")}, ${beds.first()["number"]} to ${beds.last()["number"]}") }; T(rupees(w.n("rate")), w = 6); Icon("right", 18.dp, C.ink2) } } }
+    Page("Wards and beds", back, kick = "Setup", aside = { Btn("Add a ward", icon = "plus") { open = Row(NOTHING) } }) { if (wards.isEmpty()) Empty("Add your first ward. Its beds are numbered for you", "bed"); Rows(wards) { w -> val beds = w.rows("beds"); Item({ open = w }) { Grow { T(w.s("ward"), w = 6); Small("${ROOM_NAME[w["category"]]}, ${plural(beds.size, "bed")}, ${beds.first()["number"]} to ${beds.last()["number"]}") }; T(rupees(w.n("rate")), w = 6); Icon("right", 18.dp, C.ink2) } } }
     open?.let { w -> val old = w["ward"]; Sheet(old ?: "Add a ward", { open = null }) { Ward(w.takeIf { old != null }, wards.find { it["ward"] == old }) { open = null } } }
 }
 @Composable

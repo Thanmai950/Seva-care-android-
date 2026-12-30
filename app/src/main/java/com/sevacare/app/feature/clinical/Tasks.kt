@@ -19,7 +19,7 @@ fun Tasks() {
     val app = LocalApp.current; val got = load("tasks.list"); val d = doer(); var create by remember { mutableStateOf(false) }; val canAsk = app.role in listOf("nurse", "reception", "doctor")
     // Finished without internet, and still to be sent.
     val kept = app.waiting.filter { it.failed == null }.map { Row(it.input)["id"] }
-    Page(app.t("tasks"), narrow = true, aside = { if (canAsk) Btn("Ask ward support", Look.Plain, "plus") { create = true } else got.row?.let { Muted(app.t("doneToday", "x" to it["doneToday"])) } }) { Problem(d); Show(got) { x ->
+    Page(app.t("openTasks"), big = got.row?.rows("tasks")?.size?.toString(), sub = app.t("doneToday", "x" to (got.row?.get("doneToday") ?: "0")), alert = got.row?.rows("tasks")?.count { it.yes("urgent") }?.takeIf { it > 0 }?.let { "$it ${app.t("urgent")}" }, aside = if (canAsk) ({ Btn("Ask ward support", icon = "plus") { create = true } }) else null) { Problem(d); Show(got) { x ->
         val list = x.rows("tasks").sortedWith(compareByDescending<Row> { it.yes("mine") }.thenByDescending { it.yes("urgent") }.thenBy { it.n("created_at") }); if (list.isEmpty()) Empty(app.t("noTasks"))
         list.forEach { t -> val hot = t.yes("urgent"); Card(if (hot) C.bad else C.hair, hot) {
             Ends { Wrap { if (hot) Tag(app.t("urgent"), Tone.Bad, "alert"); Wait(t.n("created_at"), t.num("limit_min")) }; t["patient"]?.let { Small(it) } }

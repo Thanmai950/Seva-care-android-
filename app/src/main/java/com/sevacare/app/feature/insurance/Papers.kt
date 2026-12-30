@@ -49,8 +49,8 @@ fun Papers(patientId: String, kinds: List<String> = listOf("insurance_card", "id
     fun add(uri: Uri) = app.launch { val data = shrink(context, uri); if (data == null) d.error = "This file could not be read as a photo. Choose another one" else d.run("docs.add", obj("patientId" to patientId, "kind" to kind, "mime" to "image/jpeg", "data" to data), "${PAPER[kind]} added", kind) }
     val photo = photos({ d.error = it }) { add(it) }
     Stack(8) {
-        kinds.forEach { k -> val name = PAPER[k] ?: k; val have = if (fresh) null else got.rows.find { it["kind"] == k }?.id
-            Ends { Beside(12) { Tile(if (have != null) "check" else "file", if (have != null) C.good else C.slate); T(name, w = 6) }
+        Rows(kinds) { k -> val name = PAPER[k] ?: k; val have = if (fresh) null else got.rows.find { it["kind"] == k }?.id
+            Ends(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Beside(12) { Tile(if (have != null) "check" else "file", have != null); T(name, w = 6) }
                 Beside { if (have != null) Btn("View", Look.Quiet, a11y = "View $name") { app.launch { try { view = app.call("docs.get", obj("id" to have)).row() } catch (e: ApiError) { d.error = e.message } } }
                     Btn(if (have != null) "Replace" else "Add photo", Look.Quiet, "camera", d.busy == k, a11y = "${if (have != null) "Replace" else "Add photo"}: $name") { adding = k } } }
         }
@@ -66,6 +66,6 @@ fun Papers(patientId: String, kinds: List<String> = listOf("insurance_card", "id
 @Composable
 fun AskCard(patientId: String, ask: String, kinds: List<String>) {
     val app = LocalApp.current; val d = doer()
-    Card(C.sun, true) { Across { Tile("shield", C.insurer); T(app.t("deskNeeds"), Modifier.weight(1f), S.lead, 6, heading = true) }; T(ask)
+    Card(C.sun, true) { Across { Tile("shield", true); T(app.t("deskNeeds"), Modifier.weight(1f), S.lead, 6, heading = true) }; T(ask)
         if (kinds.isNotEmpty()) Papers(patientId, kinds, true) else Btn(app.t("done"), icon = "check", busy = d.busy != null) { d.run("claim.answered", obj("patientId" to patientId), "The insurance desk has been told") }; Problem(d) }
 }

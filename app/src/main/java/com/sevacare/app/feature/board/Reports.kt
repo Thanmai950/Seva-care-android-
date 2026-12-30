@@ -18,9 +18,10 @@ import com.sevacare.app.ui.*
 fun Reports() {
     var period by typing("month"); val was = when (period) { "year" -> "the same months last year"; "last" -> "the month before"; else -> "the same days last month" }
     fun change(now: Long, before: Long) = if (before == 0L || now > before * 6) null else if (now == before) "Same as $was" else "${if (now > before) "Up" else "Down"} ${Math.round(100.0 * kotlin.math.abs(now - before) / before)}% on $was"
-    Page("Reports") {
+    val all = load("reports.get", obj("period" to period)); val sums = all.row?.row("totals")
+    Page("Money received", deep = true, big = sums?.let { short(it.n("fromPatients") + it.n("fromInsurers")) }, sub = sums?.let { "${short(it.n("billed"))} billed, ${short(it.n("spent"))} spent" }) {
         Pick("Period", listOf("month" to "This month", "last" to "Last month", "year" to "This financial year"), period) { period = it }
-        Show(load("reports.get", obj("period" to period))) { x -> val t = x.row("totals")!!; val b = x.row("before")!!; val got = t.n("fromPatients") + t.n("fromInsurers"); fun both(k: String) = change(t.n(k), b.n(k))
+        Show(all) { x -> val t = x.row("totals")!!; val b = x.row("before")!!; val got = t.n("fromPatients") + t.n("fromInsurers"); fun both(k: String) = change(t.n(k), b.n(k))
             Muted("${dayName(x.n("from"))} to ${dayName(x.n("to") - 1)}. Totals only, with no patient names." + if (b.n("billed") == 0L && b.n("outpatients") == 0L) " There is nothing recorded for $was to compare with." else "")
             Facts(Fact("Billed", short(t.n("billed")), both("billed")), Fact("Money received", short(got), "${short(t.n("fromInsurers"))} of it from insurers"), Fact("Spent", short(t.n("spent")), both("spent")), Fact("Received less spent", short(got - t.n("spent")), "Only what is recorded in this app", got < t.n("spent")))
             Facts(Fact("Outpatients", t.s("outpatients"), both("outpatients")), Fact("Admitted", t.s("admitted"), both("admitted")), Fact("Went home", t.s("wentHome")), Fact("Average stay", t["stayDays"]?.let { "$it days" } ?: "No data yet"))

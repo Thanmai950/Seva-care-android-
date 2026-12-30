@@ -38,7 +38,7 @@ def tap(n):
 def press(want, **k): tap(find(want, **k)); print("ok  pressed", want)
 def sees(want, **k): find(want, **k); print("ok  sees", want)
 def person(name, first):
-    press(r"^Sign in$"); press("^" + name, scroll=True); sees("^OTP sent"); shot("sign-in"); press(r"^Sign in$", last=True); sees(first)
+    press("^Continue to Sign In$", scroll=True); press("^" + name, scroll=True); sees("OTP sent to"); shot("sign-in"); press("^Verify & Enter$", scroll=True); sees(first)
     if any(words(n) == "Got it" for n in nodes()): press("^Got it$")
 def leave(): press("^Your account"); press("^Sign out$", scroll=True)
 
@@ -54,6 +54,6 @@ sees("Rekha Hospital"); shot("02-welcome")
 person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$"); sees("Total bill"); shot("04-family-bill"); press("^Help$"); sees("Call the nurse"); shot("05-family-help"); leave()
 person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); adb("shell", "input", "keyevent", "BACK"); time.sleep(1); leave()
 person("Raghunath", "Beds in use"); shot("09-chairman"); press("^Reports$"); sees("Money received"); shot("10-reports"); leave()
-press("^Sign in$"); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")
+press("^Continue to Sign In$", scroll=True); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")
 if not adb("shell", "pidof", APP).stdout.strip(): fail("the app stopped")
 print("The app works on Android", adb("shell", "getprop", "ro.build.version.release").stdout.decode().strip())

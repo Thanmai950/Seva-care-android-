@@ -26,14 +26,14 @@ fun Bills(id: String?) {
     fun final(v: Row) = v.rows("waiting").any { it["key"] == "final_bill" }
     if (id != null) return BillView(id, { app.go("bills") }, desk = got.rows.find { it.id == id }?.let(::final) ?: false)
     fun rank(v: Row) = if (v.rows("waiting").any { it["holder"] == "billing" }) 0 else if (v.yes("ended")) 3 else if (v.yes("locked")) 1 else 2
-    Page("Bills") { ShowList(got) { all ->
+    Page("Left to collect", deep = true, big = if (got.data != null) short(got.rows.sumOf { it.n("due").coerceAtLeast(0) }) else null, sub = "${got.rows.size} open bills") { ShowList(got) { all ->
         if (all.size > 6) Search(q, { q = it }, "Find a bill", "Name, bed or hospital number"); if (all.isEmpty()) Empty("No open bills")
         val list = all.filter { val p = it.row("patient"); matches(q, p?.get("name"), p?.get("uhid"), it.row("bed")?.get("number")) }.sortedBy(::rank)
         Rows(list) { v -> val p = v.row("patient")!!; val due = v.n("due")
             @Composable fun who(m: Modifier) = Row(m, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Face(p.s("name"), 44.dp); Column { T(p.s("name"), w = 6); Small("${v.row("bed")?.get("number") ?: "Token ${v["token"]}"}, ${p["uhid"]}") } }
             @Composable fun state(m: Modifier) = Box(m) { if (v.yes("ended")) Tag("Paid and closed", Tone.Good, "check") else Waiting(v.rows("waiting")) }
             @Composable fun money(m: Modifier) = Row(m, Arrangement.SpaceBetween) { Column { Small("Total"); T(rupees(v.n("total"))) }; Column(horizontalAlignment = Alignment.End) { Small(if (due < 0) "Advance held" else "Left to pay"); T(rupees(kotlin.math.abs(due)), w = 6) } }
-            val open = Modifier.clickable(role = Role.Button) { app.go("bills", v.id) }.padding(vertical = 12.dp)
+            val open = Modifier.clickable(role = Role.Button) { app.go("bills", v.id) }.padding(16.dp)
             if (roomy) Row(open, Arrangement.spacedBy(16.dp), Alignment.CenterVertically) { who(Modifier.weight(1f)); state(Modifier.weight(1.3f)); money(Modifier.width(230.dp)) } else Column(open, Arrangement.spacedBy(8.dp)) { who(Modifier); state(Modifier); money(Modifier.fillMaxWidth()) }
         }
     } }
