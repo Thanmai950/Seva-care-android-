@@ -36,14 +36,14 @@ fun Root() {
     }
 }
 
-/** For an app that is not made for one hospital: the person types the address their hospital gave them. */
+/** Reached from the sign-in page, by someone whose hospital has its own address. */
 @Composable
 private fun ChooseHospital() {
     val app = LocalApp.current; var address by typing(); var error by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
     fun go(to: String) { busy = true; error = null; app.launch { error = app.choose(to); busy = false } }
-    Page(narrow = true, top = { Beside(12) { Logo(); T("SevaCare", size = S.title, w = 8) }; T("Which hospital?", Modifier.padding(top = 24.dp), S.head, heading = true); Muted("Ask the front desk for your hospital’s web address. It is the same as its website.") }) { Card { Field("Hospital’s web address", address, { address = it; error = null }, "For example care.yourhospital.in", Keys.Address)
+    val back: (() -> Unit)? = if (BuildConfig.SAMPLE) ({ go(Session.SAMPLE) }) else null; back?.let { androidx.activity.compose.BackHandler(onBack = it) }
+    Page(back = back, narrow = true, top = { Beside(12) { Logo(); T("SevaCare", size = S.title, w = 8) }; T("Your hospital", Modifier.padding(top = 24.dp), S.head, heading = true); Muted("Ask the front desk for your hospital’s web address. It is the same as its website.") }) { Card { Field("Hospital’s web address", address, { address = it; error = null }, "For example care.yourhospital.in", Keys.Address)
         error?.let { Notice(it) }
         Btn("Continue", on = address.isNotBlank() && !busy, busy = busy, full = true) { go(address) } }
-        if (BuildConfig.SAMPLE) Card { Tile("family"); Lead("Just looking?"); Muted("Try every role at a sample hospital inside this app. Its people and prices are invented, and it starts fresh each time."); Btn("Try the sample hospital", Look.Line, on = !busy) { go(Session.SAMPLE) } }
     }
 }

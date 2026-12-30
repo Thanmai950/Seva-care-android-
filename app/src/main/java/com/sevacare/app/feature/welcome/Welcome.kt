@@ -26,17 +26,17 @@ private val PARTS = listOf("wards" to "Beds", "theatre" to "Theatre", "blood" to
 private val BEAT = listOf(0f to 46f, 105f to 46f, 122f to 18f, 139f to 72f, 157f to 4f, 175f to 66f, 191f to 46f, 390f to 46f)
 
 /**
- * What anyone sees before signing in. A phone shows the hospital first and the sign-in after it.
+ * What anyone sees before signing in. A phone opens on the sign-in, with the hospital one press away.
  * A big screen shows both at once: the hospital on the left, the sign-in on the right.
  */
 @Composable
 fun Welcome() {
     val app = LocalApp.current; var at by typing(""); var door by typing(""); var way by typing("code"); var shared by remember { mutableStateOf("" to "") }; val wide = wideScreen
-    fun enter(as_: String = "", by: String = "code") { door = as_; way = by; if (!wide) at = "signin" }
+    fun enter(as_: String = "", by: String = "code") { door = as_; way = by; at = "" }
     val record = { code: String, who: String -> shared = code to who; at = "record" }
     val room = if (wide) 520.dp else 360.dp
     if (at == "record") { BackHandler { at = "" }; return CompositionLocalProvider(LocalTop provides if (wide) null else ({ Spacer(Modifier.height(12.dp)) }), LocalRoom provides if (wide) 840.dp else 360.dp) { OpenRecord(shared.first, shared.second) { at = "" } } }
-    val signing = at == "signin" && !wide; if (signing) BackHandler { at = "" }
+    val signing = at != "about"; if (!signing) BackHandler { at = "" }
     if (wide) return Row(Modifier.fillMaxSize().background(C.floor)) {
         Column(Modifier.weight(.42f).fillMaxHeight().beat(.32f).padding(28.dp), Arrangement.SpaceBetween) { OnWall {
             Beside(12) { Logo(); Column { T("SevaCare", size = S.lead, w = 6); Small(app.info?.s("hospital") ?: "") } }
@@ -50,22 +50,22 @@ fun Welcome() {
     val scroll = remember(signing) { ScrollState(0) }
     Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(scroll).imePadding()) {
         Column(Modifier.fillMaxWidth().heightIn(min = if (signing) 250.dp else 310.dp).beat(if (signing) null else .2f).padding(horizontal = 24.dp).padding(top = 14.dp, bottom = 26.dp), Arrangement.SpaceBetween) { OnWall {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (signing) IconBtn("back", "Back", modifier = Modifier.background(C.brandDark, CircleShape)) { at = "" }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) { if (!signing) IconBtn("back", "Back", modifier = Modifier.background(C.brandDark, CircleShape)) { at = "" }
                 Row(Modifier.background(C.brandDark, CARD).padding(horizontal = 14.dp, vertical = 6.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Box(Modifier.size(8.dp).background(C.sun, CircleShape)); T(app.info?.s("hospital") ?: "SevaCare", size = S.small, w = 6, lines = 1) } }
-            Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(4.dp)) { Kick(if (signing) "One pass, every role" else "Universal hospital ERP"); T(if (signing) "Sign In" else "SevaCare", size = 38.sp, heading = true); T(if (signing) "Use a mobile OTP, or the password you have set" else "One system for patients, care teams and leadership", color = C.onBrand) }
+            Column(Modifier.padding(top = 24.dp), Arrangement.spacedBy(4.dp)) { Kick(if (signing) "Welcome" else "Universal hospital ERP"); T(if (signing) "Sign In" else "SevaCare", size = 38.sp, heading = true); T(if (signing) "Patients, family, doctors and staff all sign in here" else "One system for patients, care teams and leadership", color = C.onBrand) }
         } }
         Leaf { app.infoError?.let { Notice(it) }
-            if (signing) SignIn(way, { way = it }, door, scroll, record)
+            if (signing) { SignIn(way, { way = it }, door, scroll, record); Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Btn("About ${app.info?.s("hospital") ?: "this hospital"}", Look.Quiet) { at = "about" }; Other() } }
             else {
                 Stack(10) { Small("Enter as", Modifier.semantics { heading() }); Rows(DOORS) { x -> Item({ enter(x.key, if (x.way == "OTP") "code" else "password") }) { Tile(x.icon); Grow { T(x.title, size = 16.sp, w = 6); Small(x.text) }; Tag(x.way, if (x.way == "OTP") Tone.Lime else Tone.Plain) } } }
                 Stack(10) { Small("What this hospital uses", Modifier.semantics { heading() }); Wrap { PARTS.forEach { (k, name) -> val on = app.has(k); Box(Modifier.background(if (on) C.brand else well, PILL).padding(horizontal = 16.dp, vertical = 7.dp)) { T("$name: ${if (on) "On" else "Off"}", size = S.small, w = 5, color = if (on) Color.White else C.ink2) } } } }
                 Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Btn("Continue to Sign In", icon = "ahead", after = true, full = true) { enter() }; Btn("Open a record with a code", Look.Quiet) { record("", "") } }
-                About { enter("patient") }; Small(place(app)); Other()
+                About { enter("patient") }; Small(place(app))
             } }
     }
 }
 private fun place(app: Session): String { val i = app.info; return join(i?.get("hospital"), i?.get("address"), i?.get("phone")) + if (i?.yes("demo") == true) ". This is a sample hospital with invented people and prices." else "" }
-@Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("Choose another hospital", Look.Quiet) { app.otherHospital() } }
+@Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("My hospital has its own address", Look.Quiet) { app.otherHospital() } }
 @Composable private fun OnWall(content: @Composable () -> Unit) = CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White, LocalWall provides true, LocalPale provides false, content = content)
 /** The green ground with a heartbeat drawn across it, `at` this part of its height. */
 private fun Modifier.beat(at: Float?) = clip(androidx.compose.ui.graphics.RectangleShape).drawBehind { drawRect(C.brand); rings()

@@ -73,9 +73,16 @@ dependencies {
     implementation(libs.okhttp)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // Runs the sample hospital. Only the builds that offer it carry the engine's work, but the class is compiled into all of them.
+    implementation(libs.quickjs)
     debugImplementation(libs.compose.test.manifest)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.test)
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
+}
+
+// Tests run on a computer, so they take the engine that is built for one.
+configurations.matching { it.name.endsWith("UnitTestRuntimeClasspath") }.configureEach {
+    resolutionStrategy.dependencySubstitution { substitute(module("io.github.dokar3:quickjs-kt-android")).using(module("io.github.dokar3:quickjs-kt-jvm:1.0.19")) }
 }

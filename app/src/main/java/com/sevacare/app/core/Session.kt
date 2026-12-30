@@ -13,12 +13,12 @@ data class Route(val key: String, val id: String? = null)
  * Who is signed in, what they may see, where they are in the app, and whether the hospital can be reached.
  * One of these lives as long as the app does. Screens read it and are drawn again when it changes.
  */
-class Session(private val vault: Vault, private val connect: (server: String) -> Transport, builtIn: String = "", private val scope: CoroutineScope = MainScope()) {
+class Session(private val vault: Vault, private val connect: (server: String) -> Transport, builtIn: String = "", first: String = "", private val scope: CoroutineScope = MainScope()) {
     private val offlineStore = Offline(vault)
 
-    /** The hospital's address. An app made for one hospital has it built in. */
+    /** The hospital's address. An app made for one hospital has it built in. A trial app opens on the sample hospital. */
     val fixed = builtIn.isNotEmpty()
-    var server by mutableStateOf(builtIn.ifEmpty { vault["server"] ?: "" }); private set
+    var server by mutableStateOf(builtIn.ifEmpty { vault["server"] ?: first }); private set
     private var transport: Transport? = null
     val canStartEmpty get() = transport?.canStartEmpty == true
 
@@ -146,11 +146,21 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
                 if (seen != null) { userId = id; me = seen.row(); waiting = mine(offlineStore.outbox()) }
             }
             reloadInfo()
+            if (server == SAMPLE && infoError == null) again()
             goFirst(); follow()
         }
         ready = true
         if (me != null) next?.invoke()
         next = null
+    }
+    /** The sample hospital starts fresh each time the app opens, so the same person is signed in to it again. */
+    private suspend fun again() {
+        val phone = vault["samplePhone"] ?: return
+        runCatching {
+            val code = call("auth.request", obj("phone" to phone)).row()?.get("demoCode") ?: return
+            token = call("auth.verify", obj("phone" to phone, "code" to code)).row()?.get("token") ?: return
+            if (loadMe().rows("hats").isEmpty()) clear()
+        }.onFailure { clear() }
     }
     /** Hears about changes while the app is open, and asks again every half minute in case a message was missed. */
     fun follow() {
@@ -167,7 +177,7 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
     }
     suspend fun enter(new: String) {
         hatKey = null; vault["hat"] = null; token = new; vault["token"] = new.takeIf { server != SAMPLE }
-        val m = loadMe(); if (lang == "en") lang = m["lang"] ?: "en"
+        val m = loadMe(); vault["samplePhone"] = m["phone"].takeIf { server == SAMPLE }; if (lang == "en") lang = m["lang"] ?: "en"
         reloadInfo(); waiting = mine(offlineStore.outbox()); goFirst(); follow()
     }
     suspend fun startEmpty() { val t = transport!!.startEmpty(); reloadInfo(); enter(t) }
@@ -179,7 +189,7 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
     }
     private fun clear() {
         pause(); retry?.cancel(); offlineSince = null; userId = null; waiting = emptyList(); token = null; me = null; hatKey = null; trail.clear()
-        for (k in listOf("me", "token", "hat")) vault[k] = null
+        for (k in listOf("me", "token", "hat", "samplePhone")) vault[k] = null
         scope.launch { offlineStore.forget() }
     }
     companion object {

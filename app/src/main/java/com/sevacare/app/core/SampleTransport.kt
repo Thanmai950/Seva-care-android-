@@ -1,64 +1,49 @@
 package com.sevacare.app.core
 
-import android.annotation.SuppressLint
-import android.content.Context
-import android.webkit.JavascriptInterface
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import kotlinx.coroutines.CompletableDeferred
+import com.dokar.quickjs.QuickJs
+import com.dokar.quickjs.binding.function
+import com.dokar.quickjs.evaluate
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.*
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicInteger
+import java.security.MessageDigest
+import java.security.SecureRandom
+import javax.crypto.SecretKeyFactory
+import javax.crypto.spec.PBEKeySpec
 
 /**
- * A sample hospital inside the app, to try it without a server. It runs the server's own rules in a hidden page,
- * on made-up people, with no way out to the internet. Everything resets when the app is closed.
+ * A sample hospital inside the app, to try it without a server. It runs the server's own rules on made-up people,
+ * with a small JavaScript engine that is part of the app. It uses nothing of the phone's browser, so it works the
+ * same on every phone, and it cannot reach the internet. Everything resets when the app is closed.
  * Only the debug and trial builds carry it.
  */
-class SampleTransport(private val context: Context) : Transport {
-    private val waiting = ConcurrentHashMap<Int, CompletableDeferred<String>>(); private val count = AtomicInteger()
-    private val listeners = ConcurrentHashMap.newKeySet<() -> Unit>()
-    private var page: WebView? = null; private val ready = CompletableDeferred<Unit>()
+class SampleTransport(private val script: () -> String) : Transport {
+    private val turn = Mutex(); private var engine: QuickJs? = null
+    /** One thread with room for deep calls. */
+    private val desk: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
     override val canStartEmpty = true
 
-    inner class Bridge {
-        @JavascriptInterface fun answer(id: Int, text: String) { waiting.remove(id)?.complete(text) }
-        @JavascriptInterface fun changed() { listeners.forEach { it() } }
-        @JavascriptInterface fun ready() { ready.complete(Unit) }
+    private suspend fun open(): QuickJs = engine ?: QuickJs.create(desk).also { js ->
+        js.function<Int, String>("phoneRandom") { n -> ByteArray(n).also(SecureRandom()::nextBytes).hex() }
+        js.function<String, String>("phoneSha256") { x -> MessageDigest.getInstance("SHA-256").digest(x.bytes()).hex() }
+        js.function("phonePbkdf2") { a -> SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(PBEKeySpec((a[0] as String).toCharArray(), (a[1] as String).toByteArray(), (a[2] as Number).toInt(), 256)).encoded.hex() }
+        js.evaluate<Any?>(script(), "hospital.js")
+        engine = js
     }
-
-    @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
-    private suspend fun page(): WebView = withContext(Dispatchers.Main) {
-        page ?: WebView(context).apply {
-            page = this
-            settings.javaScriptEnabled = true; settings.blockNetworkLoads = true; settings.allowContentAccess = false; settings.allowFileAccess = false
-            addJavascriptInterface(Bridge(), "Phone")
-            webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = when (request.url.toString()) {
-                    HOME -> WebResourceResponse("text/html", "utf-8", "<!doctype html><script src=\"hospital.js\"></script>".byteInputStream())
-                    HOME + "hospital.js" -> WebResourceResponse("text/javascript", "utf-8", context.assets.open("hospital.js"))
-                    else -> WebResourceResponse("text/plain", "utf-8", "".byteInputStream())
-                }
-            }
-            loadUrl(HOME)
-        }
-    }
-    private suspend fun ask(what: JsonObject): JsonElement {
-        val view = page()
-        withTimeoutOrNull(20_000) { ready.await() } ?: throw ApiError("old_phone", "The sample hospital needs a newer Android System WebView. Update it in the Play Store, then try again")
-        val id = count.incrementAndGet(); val answer = CompletableDeferred<String>(); waiting[id] = answer
-        withContext(Dispatchers.Main) { view.evaluateJavascript("hospital.ask($id, ${what})", null) }
-        val out = Json.parseToJsonElement(answer.await()).jsonObject
+    private suspend fun ask(what: JsonObject): JsonElement = withContext(desk) {
+        val text = turn.withLock { open().evaluate<String>("await hospital($what)") }
+        val out = Json.parseToJsonElement(text).jsonObject
         out["error"].row()?.let { throw ApiError(it["code"] ?: "server", it["message"] ?: "Something went wrong. Try again") }
-        return out["data"] ?: JsonNull
+        out["data"] ?: JsonNull
     }
     override suspend fun send(action: String, input: JsonObject, token: String?, later: Later?) = ask(obj("action" to action, "input" to input, "token" to token, "later" to later?.let { obj("key" to it.key, "at" to it.at) }))
     override suspend fun startEmpty(): String = ask(obj("empty" to true)).jsonPrimitive.content
-    override fun listen(token: String, onChange: () -> Unit): AutoCloseable { listeners += onChange; return AutoCloseable { listeners -= onChange } }
-    private companion object { const val HOME = "https://sample.invalid/" }
+    /** One phone is the whole hospital here, so nobody else changes anything. */
+    override fun listen(token: String, onChange: () -> Unit) = AutoCloseable {}
+
+    private fun ByteArray.hex() = joinToString("") { "%02x".format(it) }
+    private fun String.bytes() = chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 }

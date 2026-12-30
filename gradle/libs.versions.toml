@@ -13,6 +13,7 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-test = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 serialization = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version = "1.13.0" }
+quickjs = { module = "io.github.dokar3:quickjs-kt-android", version = "1.0.19" }
 coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version = "1.11.0" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version = "5.5.1" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase" }

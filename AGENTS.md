@@ -1,6 +1,7 @@
 # Notes for whoever changes this code
 
 - The server decides every hospital rule. The app only shows and asks. Hide what a person may not do, but never rely on hiding.
+- The sample hospital runs on QuickJS inside the app (`SampleTransport`), never on the phone’s WebView. `SampleTest` opens it.
 - `shared/*.kt` and `app/src/sample/assets/hospital.js` are made in the backend repository (`npm run android:shared`, `npm run android:sample`). Do not edit them.
 - A screen reads with `load("action", input)` and changes things with `doer().run(...)`. Every `load` runs again when the hospital's data changes.
 - Money is whole paise, times are milliseconds, days are Indian calendar days. Use `core/Format.kt`.
