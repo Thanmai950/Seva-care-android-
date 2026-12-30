@@ -22,14 +22,18 @@ def fail(why):
     print("\n".join(l for l in adb("logcat", "-d", "-s", "AndroidRuntime:E", "chromium:I").stdout.decode("utf8", "replace").splitlines()[-60:]))
     sys.exit(f"FAIL {why}\nOn screen: {[words(n) for n in nodes() if words(n)]}")
 def find(want, wait=60, scroll=False, last=False):
-    end = time.time() + wait
+    end = time.time() + wait; lifted = 0
     while time.time() < end:
         all_ = nodes()
         # An emulator that is still starting may say that some other app is slow.
         for n in all_:
             if words(n) in ("Wait", "Close app"): tap(n); break
         hits = [n for n in all_ if re.search(want, words(n))]
-        if hits: return hits[-1 if last else 0]
+        if hits:
+            n = hits[-1 if last else 0]; box = lambda m: list(map(int, re.findall(r"\d+", m.get("bounds")))); b, screen = box(n), box(all_[0])[3]
+            # The menu floats over the foot of the page, so a line down there is lifted clear of it first, as a person would.
+            if not scroll or lifted > 2 or (b[1] + b[3]) / 2 < screen * .8: return n
+            lifted += 1; adb("shell", "input", "swipe", "500", "1300", "500", "900", "500"); time.sleep(1); continue
         if scroll: adb("shell", "input", "swipe", "500", "1500", "500", "800", "300")
         time.sleep(1)
     fail(f"not found: {want}")
