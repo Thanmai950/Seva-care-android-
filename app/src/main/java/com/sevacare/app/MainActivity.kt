@@ -16,7 +16,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val brand = 0xFF1657E8.toInt()
+        val brand = getColor(R.color.brand)
         enableEdgeToEdge(SystemBarStyle.dark(brand), SystemBarStyle.light(-1, brand))
         if (savedInstanceState == null) follow(intent)
         setContent { CompositionLocalProvider(LocalApp provides app.session, LocalPush provides app.push) { Root() } }
