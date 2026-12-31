@@ -44,7 +44,7 @@ fun Welcome() {
     if (wide) return Row(Modifier.fillMaxSize().background(C.canvas)) {
         Column(Modifier.weight(.45f).fillMaxHeight().wall().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.spacedBy(28.dp)) { OnWall {
             Place()
-            Column(Modifier.widthIn(max = 460.dp).padding(vertical = 20.dp), Arrangement.spacedBy(14.dp)) { T("One workspace for every hospital role", size = 36.sp, heading = true); T("Sign in with a mobile OTP or a password, or open a shared patient record with its code.", size = S.lead, color = C.onBrand) }
+            Column(Modifier.widthIn(max = 460.dp).padding(vertical = 20.dp), Arrangement.spacedBy(14.dp)) { T("One workspace for every hospital role", size = 30.sp, heading = true); T("Sign in with a mobile OTP or a password, or open a shared patient record with its code.", size = S.lead, color = C.onBrand) }
             Tiles(GAINS, 130.dp) { (icon, name, text) -> Column(Modifier.background(Color.White.copy(alpha = .09f), CARD).border(1.dp, Color.White.copy(alpha = .12f), CARD).padding(14.dp), Arrangement.spacedBy(4.dp)) { Icon(icon, 22.dp, C.sun); T(name, size = 14.sp, w = 6); Small(text) } }
             Small(place(app))
         } }
@@ -55,11 +55,11 @@ fun Welcome() {
     }
     val scroll = remember(signing) { ScrollState(0) }
     Column(Modifier.fillMaxSize().drawWithContent { drawRect(C.canvas); drawRect(C.brand, size = size.copy(height = size.height / 3)); drawContent() }.verticalScroll(scroll).imePadding()) {
-        Column(Modifier.fillMaxWidth().wall().padding(horizontal = 20.dp).padding(top = 14.dp, bottom = 26.dp), Arrangement.spacedBy(24.dp)) { OnWall {
+        Column(Modifier.fillMaxWidth().wall().padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 20.dp), Arrangement.spacedBy(16.dp)) { OnWall {
             Across { if (!signing) IconBtn("back", "Back", modifier = Modifier.background(well, CircleShape)) { at = "" }; Box(Modifier.weight(1f)) { Place() }; Lang() }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T(if (signing) "Welcome" else app.info?.s("hospital") ?: "SevaCare", size = 32.sp, heading = true); T(if (signing) "Patients, family, doctors and staff all sign in here" else "One system for patients, care teams and leadership", color = C.onBrand) }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T(if (signing) "Welcome" else app.info?.s("hospital") ?: "SevaCare", size = 27.sp, heading = true); T(if (signing) "Patients, family, doctors and staff all sign in here" else "One system for patients, care teams and leadership", color = C.onBrand) }
         } }
-        Column(Modifier.fillMaxWidth().background(C.canvas, RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).padding(horizontal = 20.dp).padding(top = 28.dp, bottom = 40.dp), Arrangement.spacedBy(20.dp)) { app.infoError?.let { Notice(it) }
+        Column(Modifier.fillMaxWidth().background(C.canvas, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 22.dp, bottom = 20.dp), Arrangement.spacedBy(16.dp)) { app.infoError?.let { Notice(it) }
             Help108 { at = "sos" }
             if (signing) { SignIn(way, { way = it }, door, scroll, record); Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Btn("About ${app.info?.s("hospital") ?: "this hospital"}", Look.Quiet) { at = "about" }; Other() } }
             else {
@@ -75,10 +75,10 @@ private fun place(app: Session): String { val i = app.info; return join(i?.get("
 @Composable private fun Help108(open: () -> Unit) { val app = LocalApp.current; Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { Btn(app.t("sos"), Look.Danger, "ambulance", modifier = Modifier.weight(1f).fillMaxHeight(), press = open); Btn(app.t("bookLater"), Look.Line, "calendar", modifier = Modifier.weight(1f).fillMaxHeight(), press = open) } }
 @Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("My hospital has its own address", Look.Quiet) { app.otherHospital() } }
 /** The hospital this app opens on. */
-@Composable private fun Place() { val app = LocalApp.current; Row(Modifier.heightIn(min = 44.dp).background(Color.White.copy(alpha = .08f), PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).padding(start = 10.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("mark", 20.dp, Color.White); T(app.info?.s("hospital") ?: "SevaCare", w = 6, lines = 1) } }
+@Composable private fun Place() { val app = LocalApp.current; Row(Modifier.heightIn(min = 40.dp).background(Color.White.copy(alpha = .08f), PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).padding(start = 10.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("mark", 20.dp, Color.White); T(app.info?.s("hospital") ?: "SevaCare", w = 6, lines = 1) } }
 /** The four languages, behind one small button. */
 @Composable private fun Lang() { val app = LocalApp.current; var open by remember { mutableStateOf(false) }
-    Row(Modifier.heightIn(min = 48.dp).clip(PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).clickable(role = Role.DropdownList, onClickLabel = "The app’s language") { open = true }.padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Icon("globe", 18.dp, C.onBrand); T(LANGS.first { it.first == app.lang }.second, size = 14.sp, w = 6) }
+    Row(Modifier.heightIn(min = 40.dp).clip(PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).clickable(role = Role.DropdownList, onClickLabel = "The app’s language") { open = true }.padding(horizontal = 14.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) { Icon("globe", 18.dp, C.onBrand); T(LANGS.first { it.first == app.lang }.second, size = 14.sp, w = 6) }
     if (open) Sheet("The app’s language", { open = false }) { Rows(LANGS) { (k, name) -> Item({ app.changeLang(k); open = false }) { T(name, Modifier.weight(1f), w = 6); if (k == app.lang) Icon("check", 20.dp, C.brand) } } } }
 /** The emerald ground, with faint rings in its corner. */
 private fun Modifier.wall() = background(C.brand).drawWithContent { clipRect { rings() }; drawContent() }

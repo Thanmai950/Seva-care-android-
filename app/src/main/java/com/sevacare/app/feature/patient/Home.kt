@@ -27,7 +27,7 @@ fun Home() {
     val app = LocalApp.current; val got = load("home", app.ofPatient); val d = doer(); var move by remember { mutableStateOf<Row?>(null) }
     val care = load("care", app.ofPatient.takeIf { app.hat?.type == "patient" || app.hat?.canMedical == true }).row; val meds = care?.rows("medicines")?.take(5) ?: emptyList()
     Page { Show(got) { x -> val visit = x.row("visit"); val claim = x.row("claim"); val pay = x.row("access")?.yes("pay") == true; val money = x.row("money"); val owes = pay && (money?.n("due") ?: 0) > 0
-        Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { T(app.t("namaste", "x" to app.me?.s("name")), size = if (wideScreen) 32.sp else 27.sp, heading = true)
+        Column(Modifier, Arrangement.spacedBy(8.dp)) { T(app.t("namaste", "x" to app.me?.s("name")), size = if (wideScreen) 27.sp else 23.sp, heading = true)
             Box(Modifier.background(C.deep, PILL).padding(horizontal = 12.dp, vertical = 4.dp)) { Small(if (app.hat?.type == "patient") join(x.row("patient")?.get("uhid"), dateLabel(today())) else app.t("careOf", "x" to x.row("patient")?.get("name")), w = 5) } }
         val help = @Composable { word: String, under: String, icon: String, fore: Color, back: Color, m: Modifier, press: () -> Unit -> Column(m.clip(BOX).background(back).clickable(role = Role.Button, onClick = press).padding(14.dp), Arrangement.spacedBy(4.dp)) { Icon(icon, 26.dp, fore); T(app.t(word), size = 16.sp, w = 6, color = fore); Small(app.t(under), color = fore) } }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) { help("sos", "sosSub", "ambulance", C.bad, C.badTile, Modifier.weight(1f).fillMaxHeight()) { app.go("emergency") }; help("bookLater", "bookLaterSub", "calendar", C.brand, C.mint, Modifier.weight(1f).fillMaxHeight()) { app.go("emergency", "book") } }
@@ -36,7 +36,7 @@ fun Home() {
         val pills = @Composable { m: Modifier -> Way(m, "pill", app.t("medicines"), if (care == null) "" else if (meds.isNotEmpty()) app.t("medsToday", "x" to meds.size) else app.t("noneNow")) { app.go("care") } }
         val owe = @Composable { if (owes) Ends(Modifier.clip(BOX).background(C.owe).padding(16.dp)) { Row(Modifier.weight(1f, false).widthIn(min = 180.dp).padding(end = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Tile("bill", red = true); Column { T("${app.t("billDue")} ${rupees(money!!.n("due"))}", w = 6, color = DEBT); Small("${app.t("total")} ${rupees(money.n("total"))}" + if (money["status"] != "none") ". ${app.t("insurancePays")} ${rupees(money.n("insurer"))}" else "", color = DEBT) } }; Btn(app.t("seeBill"), Look.Pay) { app.go("bill") } } }
         val medical = x.row("access")?.yes("medical") == true
-        if (LocalRoom.current >= 700.dp) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { Column(Modifier.weight(1f)) { Now(x) }; Column(Modifier.weight(1.3f), Arrangement.spacedBy(16.dp)) { book(Modifier.fillMaxWidth().heightIn(min = 118.dp), true); if (medical) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) { reports(Modifier.weight(1f).fillMaxHeight()); pills(Modifier.weight(1f).fillMaxHeight()) }; owe() } }
+        if (LocalRoom.current >= 700.dp) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { Column(Modifier.weight(1f)) { Now(x) }; Column(Modifier.weight(1.3f), Arrangement.spacedBy(16.dp)) { book(Modifier.fillMaxWidth().heightIn(min = 100.dp), true); if (medical) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) { reports(Modifier.weight(1f).fillMaxHeight()); pills(Modifier.weight(1f).fillMaxHeight()) }; owe() } }
         else { Now(x); if (medical) Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) { book(Modifier.weight(1f).fillMaxHeight(), true); Column(Modifier.weight(1f), Arrangement.spacedBy(12.dp)) { reports(Modifier.fillMaxWidth()); pills(Modifier.fillMaxWidth()) } } else book(Modifier.fillMaxWidth(), false); owe() }
         if (!wideScreen) Tiles(ways(), 90.dp, 12, fill = true) { w -> Column(Modifier.lift(BOX).clip(BOX).background(Color.White).clickable(role = Role.Button) { app.go(w.key) }.padding(horizontal = 8.dp, vertical = 14.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) { Tile(w.icon, red = w.key == "help" && visit != null); T(w.label, w = 6, align = TextAlign.Center) } }
         Columns({
@@ -57,7 +57,7 @@ fun Home() {
 }
 private val BOX = RoundedCornerShape(20.dp); private val DEBT = Color(0xFF5C1300)
 /** The mint card that starts a booking. */
-@Composable private fun Tall(m: Modifier, tall: Boolean, title: String, under: String, press: () -> Unit) { val body = m.lift(BOX).clip(BOX).background(C.mintSoft).clickable(role = Role.Button, onClick = press).padding(16.dp); val icon = @Composable { Tile("doctor", true) }; val words = @Composable { Column { T(title, size = 19.sp, w = 6, color = C.brandDark); Small(under, color = C.brandDark) } }
+@Composable private fun Tall(m: Modifier, tall: Boolean, title: String, under: String, press: () -> Unit) { val body = m.lift(BOX).clip(BOX).background(C.mintSoft).clickable(role = Role.Button, onClick = press).padding(16.dp); val icon = @Composable { Tile("doctor", true) }; val words = @Composable { Column { T(title, size = 16.sp, w = 6, color = C.brandDark); Small(under, color = C.brandDark) } }
     if (tall) Column(body, Arrangement.SpaceBetween) { icon(); Spacer(Modifier.height(16.dp)); words() } else Row(body, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { icon(); words() } }
 @Composable private fun Way(m: Modifier, icon: String, title: String, under: String, press: () -> Unit) = Row(m.lift(BOX).clip(BOX).background(Color.White).clickable(role = Role.Button, onClick = press).padding(14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Tile(icon); Grow { T(title, size = 14.sp, w = 6); if (under.isNotEmpty()) Small(under) } }
 
@@ -74,9 +74,9 @@ private fun Now(x: Row) {
     val done = steps.count { it["status"] == "done" }; val live = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
     Ticket {
         Across(top = true) { Grow(4) { when (state) {
-            "queue" -> { T(join(app.t("yourToken"), visit!!["place"]), size = 13.sp, w = 5, color = C.onBrand); Beside(12) { T(visit.s("token"), size = 46.sp, w = 8); if (visit["status"] != "booked") Tag(app.t("live"), Tone.Lime) } }
-            "gate" -> { T(title, live, 13.sp, 5, C.onBrand); T(visit!!.s("gate").toList().joinToString(" "), size = 42.sp, w = 8) }
-            else -> { T(visit?.s("place")?.ifEmpty { null } ?: app.t("nextVisit"), size = 13.sp, w = 5, color = C.onBrand); T(title, live, 25.sp, heading = true) }
+            "queue" -> { T(join(app.t("yourToken"), visit!!["place"]), size = 13.sp, w = 5, color = C.onBrand); Beside(12) { T(visit.s("token"), size = 39.sp, w = 8); if (visit["status"] != "booked") Tag(app.t("live"), Tone.Lime) } }
+            "gate" -> { T(title, live, 13.sp, 5, C.onBrand); T(visit!!.s("gate").toList().joinToString(" "), size = 35.sp, w = 8) }
+            else -> { T(visit?.s("place")?.ifEmpty { null } ?: app.t("nextVisit"), size = 13.sp, w = 5, color = C.onBrand); T(title, live, 21.sp, heading = true) }
         } }; IconBtn("scan", app.t("showCode"), modifier = Modifier.background(well, CircleShape)) { code = true } }
         visit?.row("doctor")?.let { who -> Across { Face(who.s("name"), 50.dp); Grow { Lead(who.s("name")); Small(who.s("dept")) } } }
         if (line.isNotEmpty() || steps.isNotEmpty()) CutLine()

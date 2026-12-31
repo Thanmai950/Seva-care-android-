@@ -31,14 +31,14 @@ fun Trips() {
         if (x == null) Empty(app.t("noTrips"), "ambulance") else { val status = x.s("status"); val to = NEXT[status] ?: "done"; val coming = x["way"] == "in"; val toUs = coming == (status == "moving"); val left = minutesTo(x, Clock.now)
             Ticket(gap = 12) {
                 Ends { Wrap { if (x.yes("urgent")) Tag(app.t("emergency"), Tone.Bad, "alert"); x.num("whenAt")?.let { Tag(dayTime(it), icon = "calendar") } }; Small(join(x["vehicle"], x["code"])) }
-                Column { Small(app.t(if (coming) "toHospital" else "toHome")); T(if (toUs) home.s("name") else x["address"] ?: app.t("landmark"), size = 26.sp, heading = true); left?.let { T(if (it <= 1) app.t("anyMinute") else app.t("aboutMin", "x" to it), w = 6, color = C.sun) } }
+                Column { Small(app.t(if (coming) "toHospital" else "toHome")); T(if (toUs) home.s("name") else x["address"] ?: app.t("landmark"), size = 22.sp, heading = true); left?.let { T(if (it <= 1) app.t("anyMinute") else app.t("aboutMin", "x" to it), w = 6, color = C.sun) } }
                 CutLine()
                 T(join(x["name"], x["need"]?.let { app.t("e_$it") }), w = 6); join(x["move"]?.let { app.t("mv_$it") }, if (x.yes("oxygen")) app.t("needOxygen") else null).takeIf { it.isNotEmpty() }?.let { Small(it) }; x["note"]?.let { T(it) }
                 if (x["ready"] != null && coming) Across { Icon("check", 20.dp, C.sun); T(app.t("comeTo", "x" to x.s("ready")), w = 6) }
                 if (status == "moving") Field(app.t("kmDriven"), km, { km = it }, keys = Keys.Number, max = 4)
                 Problem(d)
                 // The step is saved at once. Where the ambulance is follows a moment later.
-                Btn(app.t("st_$to"), icon = if (status == "moving") "check" else "ahead", full = true, busy = d.busy != null, modifier = Modifier.heightIn(min = 72.dp)) { d.run("trip.step", some("id" to x.id, "to" to to, "km" to km.toLongOrNull().takeIf { to == "done" }), app.t("st_$to")) { if (to == "done") km = "" else if (!where.sample) where.find { p -> send(x.id, p) } } }
+                Btn(app.t("st_$to"), icon = if (status == "moving") "check" else "ahead", full = true, busy = d.busy != null, modifier = Modifier.heightIn(min = 62.dp)) { d.run("trip.step", some("id" to x.id, "to" to to, "km" to km.toLongOrNull().takeIf { to == "done" }), app.t("st_$to")) { if (to == "done") km = "" else if (!where.sample) where.find { p -> send(x.id, p) } } }
                 Tiles(listOfNotNull(wayTo(if (toUs) home else x)?.let { m -> Way("openMap", "pin") { browse(context, m) } }, Way("callFamily", "phone") { dial(context, x.s("phone")) }, home["phone"]?.let { p -> Way("callHospital", "phone") { dial(context, p) } }), 140.dp, 8) { w -> Btn(app.t(w.word), Look.Plain, w.icon, full = true, press = w.press) }
             }
             if (coming && status in listOf("there", "moving")) { val told = x.row("state") != null; Card(press = { tell = x.id }) { Across { Tile("care", red = !told); Lead(app.t("tellTeam"), Modifier.weight(1f)); if (told) Tag(app.t("told"), Tone.Good, "check") else Icon("right", 18.dp, C.ink2) } } }

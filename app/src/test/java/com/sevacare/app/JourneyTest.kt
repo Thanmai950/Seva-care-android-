@@ -59,6 +59,11 @@ class JourneyTest {
         tab("profile"); settle(); press("Set a password"); fill("New password", "Ganga-1968"); snap("j-password"); press("Save password"); sees("Password saved"); press("Sign out")
         press("Password"); fill("Mobile number", "9000000012"); fill("Password", "wrong-one"); press("Verify & Enter"); sees("not right"); fill("Password", "Ganga-1968"); press("Verify & Enter"); sees("Book a doctor")
     } }
+    /** Nothing but typing: the tenth digit asks for the OTP, and the sixth digit of the OTP signs in. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "en-rIN-w360dp-h780dp-xxhdpi") fun `signing in by typing alone, on a phone that shows things large`() { People(rule).run {
+        outside(); snap("j-typed-1"); fill("Mobile number", "900000001"); check(!has("OTP sent to")); fill("Mobile number", "9000000012"); sees("OTP sent to 9000000012"); snap("j-typed-2")
+        fill("6-digit OTP sent to 9000000012", "111111"); sees("not right"); fill("6-digit OTP sent to 9000000012", "123456"); sees("Book a doctor"); settle(); snap("j-typed-3")
+    } }
     @Test fun `a health record since birth - add, share, open, stop`() { People(rule).run {
         enter("Asha"); app.launch { app.go("care", "life") }; sees("Born"); snap("j-life"); press("Add an old record"); press("Vaccine"); fill("Name", "Typhoid vaccine"); snap("j-add-record"); press("Close")
         press("Bring from a hospital"); press("City Care Hospital"); fill("Code from that hospital", "11111-11111"); snap("j-bring"); press("Bring my record"); sees("5 records added"); snap("j-brought"); press("Got it"); sees("Sent by the hospital")

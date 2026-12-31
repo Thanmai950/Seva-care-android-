@@ -37,7 +37,7 @@ fun Report(id: String, done: () -> Unit) = Show(load("report.get", obj("id" to i
         job == "correct" && !scan -> { EnterValues(id, true) { job = null }; return@Show }
         job == "correct" -> { ScanForm("Send the corrected report", d, r, true) { x, why -> d.run("report.correct", obj("id" to id, "reason" to why, "scan" to x), "Corrected. The doctor and the patient have been told") { job = null } }; return@Show }
     }
-    Stack(20) {
+    Stack(16) {
         Stack(10) {
             Wrap { if (r.yes("urgent")) Tag(app.t("urgent"), Tone.Bad, "alert"); if (r.yes("critical")) Tag(if (staff) "Dangerous" else app.t(found), Tone.Bad, "alert") else if (r.yes("flagged")) Tag(app.t(found), Tone.Warn, "alert") else if (r.yes("ready")) Tag(app.t("s_ready"), Tone.Good, "check"); if (!r.yes("ready")) Tag(app.t(when (r["status"]) { "check" -> "s_check"; "taken" -> if (scan) "s_scan" else "s_sample"; else -> "s_ordered" }), icon = "clock") }
             Muted(join(p["name"], age(p["dob"])?.let { "$it years" }, p["sex"], p["uhid"])); if (staff) r["reason"]?.let { T("Asked by ${r.row("orderedBy")?.get("name")}: $it") }

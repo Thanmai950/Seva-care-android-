@@ -56,6 +56,7 @@ private enum class Open { Menu, More, Guide, Notices, Password }
 fun hatName(h: Hat) = when (h.type) { "staff" -> ROLE_NAME[h.role] ?: ""; "patient" -> "My own care"; else -> "Attender for ${h.name}" }
 
 /** The frame around every screen: a menu on the side on big screens, along the bottom on phones. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Shell() {
     val app = LocalApp.current; val wide = wideScreen
@@ -69,7 +70,7 @@ fun Shell() {
             if (wide) Side(tabs, at.key) { open = it }
             Column(Modifier.weight(1f)) {
                 TopRow(wide) { open = it }; Column(Modifier.padding(horizontal = if (wide) 24.dp else 16.dp), Arrangement.spacedBy(8.dp)) { Connection(); FirstTime { open = Open.Guide } }
-                CompositionLocalProvider(LocalRoom provides if (wide) full - 256.dp else full) { Box(Modifier.weight(1f)) { screen(); if (!wide && tabs.size > 1) Bar(tabs, at.key, Modifier.align(Alignment.BottomCenter)) { open = Open.More } } }
+                CompositionLocalProvider(LocalRoom provides if (wide) full - 256.dp else full) { val bar = !wide && tabs.size > 1 && !WindowInsets.isImeVisible; Box(Modifier.weight(1f).then(if (bar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier)) { screen() }; if (bar) Bar(tabs, at.key) { open = Open.More } }
             }
         }
     }
@@ -85,29 +86,29 @@ fun Shell() {
 /** The white bar on top: which hospital this is, a search on big screens, the news and the person's own account. */
 @Composable
 private fun TopRow(wide: Boolean, open: (Open) -> Unit) = CompositionLocalProvider(LocalPale provides false) { val app = LocalApp.current; val name = app.me?.s("name") ?: ""; val family = app.hat != null && app.hat?.isStaff == false
-    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = if (wide) 24.dp else 16.dp, vertical = if (wide) 10.dp else 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
-        if (wide) { T("SevaCare", size = 21.sp, w = 8, color = C.brand); Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { if (!family && app.hat != null) Find() } }
-        else { Logo(36.dp); T(app.info?.s("hospital") ?: "", Modifier.weight(1f), 16.sp, 6, lines = 1) }
+    Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = if (wide) 24.dp else 16.dp, vertical = if (wide) 10.dp else 6.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+        if (wide) { T("SevaCare", size = 18.sp, w = 8, color = C.brand); Box(Modifier.weight(1f).padding(horizontal = 12.dp)) { if (!family && app.hat != null) Find() } }
+        else { Logo(32.dp); T(app.info?.s("hospital") ?: "", Modifier.weight(1f), 15.sp, 6, lines = 1) }
         Bell { open(Open.Notices) }
         // A family on a phone has all of this on the Profile page.
-        if (wide || !family) Row(Modifier.clip(PILL).clickable(role = Role.Button) { if (family) app.go("profile") else open(Open.Menu) }.semantics(true) { contentDescription = "Your account, $name" }.padding(2.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(name, 44.dp)
+        if (wide || !family) Row(Modifier.clip(PILL).clickable(role = Role.Button) { if (family) app.go("profile") else open(Open.Menu) }.semantics(true) { contentDescription = "Your account, $name" }.padding(2.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(name, 40.dp)
             if (wide) Column(Modifier.widthIn(max = 170.dp).padding(end = 10.dp).clearAndSetSemantics {}) { T(name, size = 14.sp, w = 6, lines = 1); app.hat?.let { Small(hatName(it), lines = 1) } } }
     }
     Hair()
 }
-/** The menu of a phone: a white pill that floats over the page, with the open tab in emerald. */
+/** The menu of a phone: a white bar under the page, so that it never covers anything, with the open tab in emerald. */
 @Composable
-private fun Bar(tabs: List<Tab>, at: String, modifier: Modifier, more: () -> Unit) {
+private fun Bar(tabs: List<Tab>, at: String, more: () -> Unit) {
     val app = LocalApp.current; val bar = barOf(tabs, app.hat) { app.t(it) }; val rest = tabs - bar.toSet(); val tight = LocalConfiguration.current.screenWidthDp <= 400; val family = app.hat?.isStaff == false
     // Bill, Help and Family are reached from Home, so Home stays lit there.
     val now = if (family && bar.none { it.key == at }) "home" else at
-    Row(modifier.widthIn(max = 480.dp).fillMaxWidth().navigationBarsPadding().padding(start = if (tight) 8.dp else 12.dp, end = if (tight) 8.dp else 12.dp, bottom = 12.dp).lift(RoundedCornerShape(34.dp), true).background(Color.White, RoundedCornerShape(34.dp)).padding(horizontal = if (tight) 4.dp else 6.dp, vertical = 6.dp), Arrangement.spacedBy(if (tight) 0.dp else 2.dp)) {
-        @Composable fun one(label: String, icon: String, on: Boolean, press: () -> Unit) = Column(Modifier.weight(1f).heightIn(min = 52.dp).clip(RoundedCornerShape(28.dp)).background(if (on) C.brand else Color.Transparent).clickable(role = Role.Tab, onClick = press).semantics { selected = on }, Arrangement.spacedBy(2.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Icon(icon, 21.dp, if (on) Color.White else C.ink2); T(label, size = S.small * if (tight) .78f else .92f, w = 5, color = if (on) Color.White else C.ink2, align = TextAlign.Center, lines = 1)
+    Column(Modifier.fillMaxWidth().background(Color.White), horizontalAlignment = Alignment.CenterHorizontally) { Hair(); Row(Modifier.widthIn(max = 520.dp).fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 5.dp), Arrangement.spacedBy(if (tight) 0.dp else 4.dp)) {
+        @Composable fun one(label: String, icon: String, on: Boolean, press: () -> Unit) = Column(Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(16.dp)).background(if (on) C.brand else Color.Transparent).clickable(role = Role.Tab, onClick = press).semantics { selected = on }, Arrangement.spacedBy(1.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+            Icon(icon, 19.dp, if (on) Color.White else C.ink2); T(label, size = S.small * if (tight) .84f else .92f, w = 5, color = if (on) Color.White else C.ink2, align = TextAlign.Center, lines = 1)
         }
         bar.forEach { x -> one(x.label, x.icon, x.key == now) { app.go(x.key) } }
         if (!family && rest.isNotEmpty()) one(app.t("more"), "more", rest.any { it.key == at }, more)
-    }
+    } }
 }
 @Composable
 private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) {

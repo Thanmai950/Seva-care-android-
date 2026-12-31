@@ -24,13 +24,13 @@ fun Help() {
     fun ask(kind: String) = d.run("help.ask", obj("patientId" to app.pid, "kind" to kind), tag = kind)
     Page(app.t("help"), sub = app.t("helpSub")) { Show(got) { x -> val here = x.row("visit") != null
         Columns({
-            Ticket { if (here) CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides C.bad) { Row(Modifier.fillMaxWidth().clip(PILL).background(C.badTile).clickable(d.busy == null, role = Role.Button) { ask("emergency") }.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon("alert", 24.dp); T(app.t("emergency"), Modifier.weight(1f, false), S.lead, 6) } } else Lead(app.info?.s("hospital") ?: "")
+            Ticket { if (here) CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides C.bad) { Row(Modifier.fillMaxWidth().clip(PILL).background(C.badTile).clickable(d.busy == null, role = Role.Button) { ask("emergency") }.heightIn(min = 48.dp).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon("alert", 24.dp); T(app.t("emergency"), Modifier.weight(1f, false), S.lead, 6) } } else Lead(app.info?.s("hospital") ?: "")
                 app.info?.get("phone")?.let { Btn(app.t("callDesk"), icon = "phone", full = true) { dial(context, it) } } }
             Card(press = { app.go("emergency") }) { Across { Tile("ambulance", red = true); Grow { T(app.t("ambulance"), w = 6); Small(app.t("sosSub")) }; Icon("right", 18.dp, C.ink2) } }
             x.rows("tasks").takeIf { it.isNotEmpty() }?.let { Rows(it) { t -> HelpState(t, Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) } }
             Problem(d)
-            if (here) Stack(12) { T(app.t("helpTitle"), Modifier.padding(start = 4.dp), 18.sp, heading = true)
-                Tiles(KINDS, 140.dp) { (kind, icon) -> Column(Modifier.heightIn(min = 112.dp).lift(CARD).clip(CARD).background(Color.White).clickable(d.busy == null, role = Role.Button) { ask(kind) }.padding(16.dp), Arrangement.SpaceBetween) { Tile(icon); Spacer(Modifier.height(12.dp)); T(app.t(kind), w = 6) } } }
+            if (here) Stack(12) { T(app.t("helpTitle"), Modifier.padding(start = 4.dp), 15.sp, heading = true)
+                Tiles(KINDS, 140.dp) { (kind, icon) -> Column(Modifier.heightIn(min = 96.dp).lift(CARD).clip(CARD).background(Color.White).clickable(d.busy == null, role = Role.Button) { ask(kind) }.padding(16.dp), Arrangement.SpaceBetween) { Tile(icon); Spacer(Modifier.height(12.dp)); T(app.t(kind), w = 6) } } }
             else Notice("Once you are checked in, you can call for a nurse, water, cleaning and more from here", Tone.Good, "help")
         }, { Section(app.t("questions")) { Column { QUESTIONS.forEachIndexed { i, q -> var open by remember { mutableStateOf(false) }; if (i > 0) Hair()
             Column(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.semantics { stateDescription = if (open) "Open" else "Closed" }.padding(vertical = 14.dp)) { Across { T(app.t("q_$q"), Modifier.weight(1f), w = 6); Icon("right", 18.dp, C.ink2, Modifier.rotate(if (open) 90f else 0f)) }; if (open) Muted(app.t("a_$q"), Modifier.padding(top = 8.dp, end = 24.dp)) } } } } })

@@ -25,32 +25,39 @@ private val GROUPS = listOf(Triple("patient", "Patients and family", listOf("pat
 /** A number the way people write it: 90000 00013. */
 private fun tidy(phone: String) = phone.replace(Regex("^\\+?91(?=\\d{10}$)"), "").replace(Regex("^(\\d{5})(\\d{5})$"), "$1 $2")
 
+/** The ten digits of an Indian mobile number, once they are all there. */
+private fun mobile(phone: String) = phone.filter(Char::isDigit).let { if (it.length > 10) it.replace(Regex("^(91|0)(?=\\d{10}$)"), "") else it }.takeIf { Regex("[6-9]\\d{9}").matches(it) }
+
 /** Everyone signs in here with their mobile number: with a code sent to the phone, or with a password they have set. */
 @Composable
 fun SignIn(way: String, change: (String) -> Unit, door: String, scroll: ScrollState, record: (String, String) -> Unit) {
     val app = LocalApp.current; val d = doer(); val scope = rememberCoroutineScope(); val demo = app.info?.yes("demo") == true
     var phone by typing(); var code by typing(); var password by typing(); var sent by remember { mutableStateOf(false) }; var key by typing(); var who by typing(); var picking by remember { mutableStateOf(false) }
-    fun ask(then: () -> Unit = {}) = d.run("auth.request", obj("phone" to phone)) { sent = true; then() }
+    fun ask(then: () -> Unit = {}) { val to = phone; d.run("auth.request", obj("phone" to to)) { if (phone == to) { sent = true; then() } } }
     fun enter() {
         if (way == "record") return record(key, who)
         if (way == "code" && !sent) return ask()
         val ok: (kotlinx.serialization.json.JsonElement) -> Unit = { val r = it.row(); val wrong = r?.get("error"); if (wrong != null) d.error = wrong else r?.get("token")?.let { t -> app.launch { app.enter(t) } } }
         if (way == "code") d.run("auth.verify", obj("phone" to phone, "code" to code), then = ok) else d.run("auth.password", obj("phone" to phone, "password" to password), then = ok)
     }
+    /** The last digit of a mobile number sends the OTP, so nobody has to look for the button. */
+    fun typed(x: String) { val before = mobile(phone); phone = x; if (sent && mobile(x) != before) { sent = false; code = "" }; if (way == "code" && !sent && mobile(x) != null && mobile(x) != before) ask() }
+    /** The last digit of the OTP signs the person in. */
+    fun coded(x: String) { val before = code; code = x; if (x.length == 6 && x != before) enter() }
     /** Fills in a sample person's number with the sample code or password. */
     fun use(p: Row) { picking = false; phone = tidy(p.s("phone")); d.error = null; if (way == "password") password = PASSWORD else { sent = false; ask { code = CODE } }; scope.launch { scroll.animateScrollTo(0) } }
     @Composable fun form() {
-        Column { T("Sign in to SevaCare", size = 25.sp, heading = true); Muted("Appointments, reports, bills and the work of the day") }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T("Sign in to SevaCare", size = 21.sp, heading = true); Muted("Appointments, reports, bills and the work of the day") }
         Segments("How to sign in", listOf("code" to "Mobile OTP", "password" to "Password", "record" to "Record code"), way, pale = true) { change(it); d.error = null }
         if (way == "record") { Muted("For a doctor at any hospital. The patient makes a code in their app, chooses how long it works and sees that you opened it."); Field("Code from the patient", key, { key = it }, keys = Keys.Capitals, max = 13); Field("Your name and hospital", who, { who = it }, "The patient will see this", max = 80) }
         else {
-            Box { Field("Mobile number", phone, { phone = it; if (sent) { sent = false; code = "" } }, keys = Keys.Phone, max = 14, prefix = "+91", fill = ContentType.PhoneNumberNational); if (way == "code" && sent) Box(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 13.dp)) { Tag("OTP sent", Tone.Good) } }
+            Box { Field("Mobile number", phone, { typed(it) }, keys = Keys.Phone, max = 14, prefix = "+91", fill = ContentType.PhoneNumberNational); if (way == "code" && sent) Box(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 12.dp)) { Tag("OTP sent", Tone.Good) } }
             if (way == "password") Field("Password", password, { password = it }, if (demo) "Sample hospital: $PASSWORD" else "No password yet? Sign in with an OTP, then set one in your account", max = 100, fill = ContentType.Password, secret = true)
-            else if (sent) CodeField("6-digit OTP sent to $phone", code, if (demo) "Sample hospital: the OTP is always $CODE" else "It can take a minute to arrive") { code = it }
+            else if (sent) CodeField("6-digit OTP sent to $phone", code, if (demo) "Sample hospital: the OTP is always $CODE" else "It can take a minute to arrive") { coded(it) }
             else Small(if (demo) "New here? Type your own number to join as a patient. The OTP is always $CODE" else "We will send a 6-digit OTP. A new number becomes a new patient.")
         }
         Problem(d); Btn(if (way == "record") "Open the record" else if (way == "code" && !sent) "Send OTP" else "Verify & Enter", icon = if (way == "record") "lock" else null, busy = d.busy != null, on = if (way == "record") key.isNotBlank() && who.isNotBlank() else phone.isNotBlank(), full = true) { enter() }
-        if (way == "code" && sent) Btn("Use another number", Look.Quiet) { sent = false; code = ""; d.error = null }
+        if (way == "code" && sent) Box(Modifier.fillMaxWidth(), Alignment.Center) { Btn("Use another number", Look.Quiet) { sent = false; code = ""; d.error = null } }
     }
     if (wideScreen) Card { form() } else Stack { form() }
     if (demo && way != "record") { Btn("Choose a sample login", Look.Line, "family", full = true) { picking = true }; if (picking) Sheet("Sample logins", { picking = false }) { SamplePeople(d.busy == null, door, phone, use = ::use) } }

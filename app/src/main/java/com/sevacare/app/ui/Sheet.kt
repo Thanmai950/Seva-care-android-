@@ -29,11 +29,12 @@ import com.sevacare.app.core.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Sheet(heading: String, close: () -> Unit, wide: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = if (wide) 1000.dp else 560.dp, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
-        CompositionLocalProvider(LocalRoom provides (minOf(LocalConfiguration.current.screenWidthDp, if (wide) 1000 else 560) - 40).dp, LocalFirst provides false, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = if (wide) 1000.dp else 560.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
+        val app = LocalApp.current
+        FitPhone(app.big) { CompositionLocalProvider(LocalRoom provides (minOf(LocalConfiguration.current.screenWidthDp, if (wide) 1000 else 560) - 40).dp, LocalFirst provides false, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) { T(heading, Modifier.weight(1f), S.lead, 6, heading = true); IconBtn("close", "Close", press = close) }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp), content = content)
-        }
+        } }
     }
 
 /** Shows a paper as it will print. Android's print window can also save it as a PDF. */

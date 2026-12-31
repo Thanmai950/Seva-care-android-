@@ -35,7 +35,7 @@ fun Patients(id: String?) {
     fun ill(v: Row) = v.row("vitals")?.let { r -> r.n("spo2") in 1..93 || (r.dec("temp") ?: 0.0) >= 38.5 } == true
     val need = (opd + ipd).count { !it.yes("ended") && ill(it) }
     val counts = listOf(if (nurse) Triple("doses due", ipd.count { it.n("dosesDue") > 0 }, false) else Triple("waiting", opd.count { it["status"] == "arrived" }, false), Triple("in the wards", ipd.size, false), Triple(if (need == 1) "needs you" else "need you", need, need > 0))
-    val people = @Composable { groups.forEach { (name, all) -> Stack(12) { T(name, size = 20.sp, w = 6, heading = true); Rows(all) { v -> PatientRow(v, side && v.id == current, nurse) { app.go("patients", v.id) } } } }; if (groups.isEmpty()) Empty("No patients right now") }
+    val people = @Composable { groups.forEach { (name, all) -> Stack(12) { T(name, size = 17.sp, w = 6, heading = true); Rows(all) { v -> PatientRow(v, side && v.id == current, nurse) { app.go("patients", v.id) } } } }; if (groups.isEmpty()) Empty("No patients right now") }
     val list = @Composable { Page("Patients", big = "${counts[0].second}", sub = "${counts[0].first}, ${counts[1].second} ${counts[1].first}", alert = if (need > 0) "$need ${counts[2].first}" else null) { people() } }
     if (side) Row(Modifier.fillMaxSize().background(C.floor).padding(24.dp), Arrangement.spacedBy(20.dp)) {
         CompositionLocalProvider(LocalRoom provides 300.dp) { Box(Modifier.width(340.dp).fillMaxHeight().clip(ROUND).background(Color.White)) { OnCard { list() } } }
@@ -43,7 +43,7 @@ fun Patients(id: String?) {
     } else if (current != null) Chart(current) { app.go("patients") } else list()
 }
 @Composable
-private fun PatientRow(v: Row, on: Boolean, nurse: Boolean, open: () -> Unit) = CompositionLocalProvider(LocalContentColor provides if (on) Color.White else C.ink, LocalWall provides on) { Row(Modifier.fillMaxWidth().background(if (on) C.brand else Color.Transparent).clickable(role = Role.Button, onClick = open).semantics { selected = on }.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+private fun PatientRow(v: Row, on: Boolean, nurse: Boolean, open: () -> Unit) = CompositionLocalProvider(LocalContentColor provides if (on) Color.White else C.ink, LocalWall provides on) { Row(Modifier.fillMaxWidth().background(if (on) C.brand else Color.Transparent).clickable(role = Role.Button, onClick = open).semantics { selected = on }.heightIn(min = 62.dp).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
     Box(Modifier.alpha(if (v.yes("ended")) .55f else 1f), Alignment.BottomCenter) { Box(Modifier.padding(bottom = 7.dp)) { Face(v.row("patient")!!.s("name"), 44.dp, lime = on) }; T(v.row("bed")?.s("number") ?: v.s("token"), Modifier.background(if (on) C.brandDark else C.brand, RoundedCornerShape(9.dp)).padding(horizontal = 6.dp), 12.sp, 6, Color.White, lines = 1) }
     Grow { T(v.row("patient")!!.s("name"), w = 6, lines = 1); Small(v["reason"] ?: "No reason given", lines = 1) }
     val r = v.row("vitals"); val o2 = r?.n("spo2") ?: 0; val hot = r?.dec("temp") ?: 0.0; val status = v["status"]

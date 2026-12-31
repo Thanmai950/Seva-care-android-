@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.*
@@ -42,7 +44,7 @@ fun Field(label: String, value: String, change: (String) -> Unit, hint: String? 
         Small(label, Modifier.clearAndSetSemantics {}, w = 5)
         BasicTextField(value, { change(cleaned(it, keys, max)) }, Modifier.fillMaxWidth().semantics { contentDescription = label; fill?.let { contentType = it } }, textStyle = LocalTextStyle.current.copy(color = C.ink), singleLine = !many, visualTransformation = if (secret && !shown) PasswordVisualTransformation() else VisualTransformation.None, minLines = if (many) 3 else 1, interactionSource = act, cursorBrush = SolidColor(C.brand),
             keyboardOptions = KeyboardOptions(capitalization = if (secret) KeyboardCapitalization.None else if (keys == Keys.Text) KeyboardCapitalization.Sentences else if (keys == Keys.Capitals) KeyboardCapitalization.Characters else KeyboardCapitalization.None, keyboardType = if (secret) KeyboardType.Password else when (keys) { Keys.Number -> KeyboardType.Number; Keys.Decimal -> KeyboardType.Decimal; Keys.Phone -> KeyboardType.Phone; Keys.Address -> KeyboardType.Uri; else -> KeyboardType.Text })) { inner ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).background(ground, CONTROL).border(if (focused) 2.dp else 1.dp, if (focused) C.brand else C.edge, CONTROL).padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(8.dp), if (many) Alignment.Top else Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).background(ground, CONTROL).border(if (focused) 2.dp else 1.dp, if (focused) C.brand else C.edge, CONTROL).padding(horizontal = 14.dp, vertical = 11.dp), Arrangement.spacedBy(8.dp), if (many) Alignment.Top else Alignment.CenterVertically) {
                 icon?.let { Icon(it, 20.dp, C.ink2) }; prefix?.let { T(it, w = 5, color = C.brand) }; Box(Modifier.weight(1f)) { inner() }
             }
         }
@@ -56,7 +58,7 @@ fun Field(label: String, value: String, change: (String) -> Unit, hint: String? 
 @Composable
 private fun OpensBox(label: String, shown: String, hint: String?, icon: String, open: () -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
     Small(label, Modifier.clearAndSetSemantics {}, w = 5)
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(CONTROL).background(well).border(1.dp, C.edge, CONTROL).clickable(role = Role.Button, onClick = open).semantics { contentDescription = "$label, ${shown.ifEmpty { "not chosen" }}" }.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { T(shown.ifEmpty { "Choose" }, Modifier.weight(1f).clearAndSetSemantics {}, color = if (shown.isEmpty()) C.ink3 else C.ink); Icon(icon, 20.dp, C.ink2) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(CONTROL).background(well).border(1.dp, C.edge, CONTROL).clickable(role = Role.Button, onClick = open).semantics { contentDescription = "$label, ${shown.ifEmpty { "not chosen" }}" }.padding(horizontal = 14.dp, vertical = 11.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { T(shown.ifEmpty { "Choose" }, Modifier.weight(1f).clearAndSetSemantics {}, color = if (shown.isEmpty()) C.ink3 else C.ink); Icon(icon, 20.dp, C.ink2) }
     hint?.let { Small(it, color = C.ink3) }
 }
 /** A day, as 2026-12-31. `typed` starts with typing, which is quicker for a date of birth. */
@@ -86,7 +88,7 @@ fun TimeField(label: String, value: String, change: (String) -> Unit, hint: Stri
 
 typealias Option = Pair<String, String>
 @Composable
-fun Chip(label: String, on: Boolean, enabled: Boolean, role: Role, press: () -> Unit) = Box(Modifier.heightIn(min = 44.dp).clip(PILL).background(if (on) C.brand else well).border(1.dp, if (on) C.brand else C.line, PILL).clickable(enabled, role = role, onClick = press).semantics { if (role == Role.RadioButton) selected = on else toggleableState = androidx.compose.ui.state.ToggleableState(on) }.padding(horizontal = 18.dp, vertical = 10.dp), Alignment.Center) { T(label, size = S.small, w = 5, color = if (on) Color.White else C.ink) }
+fun Chip(label: String, on: Boolean, enabled: Boolean, role: Role, press: () -> Unit) = Box(Modifier.heightIn(min = 44.dp).clip(PILL).background(if (on) C.brand else well).border(1.dp, if (on) C.brand else C.line, PILL).clickable(enabled, role = role, onClick = press).semantics { if (role == Role.RadioButton) selected = on else toggleableState = androidx.compose.ui.state.ToggleableState(on) }.padding(horizontal = 15.dp, vertical = 8.dp), Alignment.Center) { T(label, size = S.small, w = 5, color = if (on) Color.White else C.ink) }
 
 /** One choice from a few. A long list becomes a searchable one that closes once something is chosen. */
 @Composable
@@ -121,18 +123,20 @@ fun Toggle(label: String, value: Boolean, hint: String? = null, change: (Boolean
 @Composable
 fun CodeField(label: String, value: String, hint: String, change: (String) -> Unit) = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
     val act = remember { MutableInteractionSource() }; val focused by act.collectIsFocusedAsState(); val ground = well
+    // Ready to type in as soon as it appears, unless it is already filled in.
+    val here = remember { FocusRequester() }; LaunchedEffect(Unit) { if (value.isEmpty()) here.requestFocus() }
     Small(label, Modifier.clearAndSetSemantics {}, w = 5)
-    BasicTextField(value, { change(cleaned(it, Keys.Number, 6)) }, Modifier.fillMaxWidth().semantics { contentDescription = label; contentType = ContentType.SmsOtpCode }, textStyle = LocalTextStyle.current.copy(color = Color.Transparent), singleLine = true, interactionSource = act, cursorBrush = SolidColor(Color.Transparent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)) { inner ->
+    BasicTextField(value, { change(cleaned(it, Keys.Number, 6)) }, Modifier.fillMaxWidth().focusRequester(here).semantics { contentDescription = label; contentType = ContentType.SmsOtpCode }, textStyle = LocalTextStyle.current.copy(color = Color.Transparent), singleLine = true, interactionSource = act, cursorBrush = SolidColor(Color.Transparent), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)) { inner ->
         Box {
             Box(Modifier.size(1.dp)) { inner() }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { repeat(6) { i -> val now = focused && i == value.length.coerceAtMost(5)
-                Box(Modifier.weight(1f).height(56.dp).background(ground, CONTROL).border(if (now) 2.dp else 1.dp, if (now || i < value.length) C.brand else C.edge, CONTROL), Alignment.Center) { T(value.getOrNull(i)?.toString() ?: "", Modifier.clearAndSetSemantics {}, S.title, 6) } } }
+                Box(Modifier.weight(1f).height(50.dp).background(ground, CONTROL).border(if (now) 2.dp else 1.dp, if (now || i < value.length) C.brand else C.edge, CONTROL), Alignment.Center) { T(value.getOrNull(i)?.toString() ?: "", Modifier.clearAndSetSemantics {}, S.title, 6) } } }
         }
     }
     Small(hint, color = C.ink3)
 }
 /** Two or three views of one page, or ways to do one thing. */
 @Composable
-fun Segments(label: String, options: List<Option>, value: String, pale: Boolean = false, change: (String) -> Unit) = Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().background(C.deep, PILL).padding(4.dp).selectableGroup().semantics { contentDescription = label }, Arrangement.spacedBy(4.dp)) {
-    options.forEach { (k, name) -> val on = k == value; Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(PILL).background(if (!on) Color.Transparent else if (pale) Color.White else C.brand).clickable(role = Role.RadioButton) { change(k) }.semantics { selected = on }.padding(horizontal = 8.dp, vertical = 8.dp), Alignment.Center) { T(name, size = 14.sp, w = 5, align = TextAlign.Center, color = if (on && pale) C.brand else if (on) Color.White else C.ink2) } }
+fun Segments(label: String, options: List<Option>, value: String, pale: Boolean = false, change: (String) -> Unit) = Row(Modifier.widthIn(max = 560.dp).fillMaxWidth().height(IntrinsicSize.Min).background(C.deep, PILL).padding(4.dp).selectableGroup().semantics { contentDescription = label }, Arrangement.spacedBy(4.dp)) {
+    options.forEach { (k, name) -> val on = k == value; Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp).clip(PILL).background(if (!on) Color.Transparent else if (pale) Color.White else C.brand).clickable(role = Role.RadioButton) { change(k) }.semantics { selected = on }.padding(horizontal = 4.dp, vertical = 6.dp), Alignment.Center) { T(name, size = 13.sp, w = 5, align = TextAlign.Center, color = if (on && pale) C.brand else if (on) Color.White else C.ink2) } }
 }
