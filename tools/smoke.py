@@ -39,7 +39,14 @@ def find(want, wait=60, scroll=False, last=False):
     fail(f"not found: {want}")
 def tap(n):
     x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds"))); adb("shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)); time.sleep(1.5)
-def press(want, **k): tap(find(want, **k)); print("ok  pressed", want)
+def press(want, **k):
+    n = find(want, **k)
+    # A page that is still filling in moves its lines, so wait until this one stays where it is.
+    for _ in range(6):
+        again = find(want, **k)
+        if again.get("bounds") == n.get("bounds"): break
+        n = again
+    tap(n); print("ok  pressed", want)
 def sees(want, **k): find(want, **k); print("ok  sees", want)
 def person(name, first):
     press("^Choose a sample login$", scroll=True); press("^" + name, scroll=True); sees("OTP sent to"); shot("sign-in"); press("^Verify & Enter$", scroll=True); sees(first)
