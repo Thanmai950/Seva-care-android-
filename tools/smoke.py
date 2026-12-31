@@ -12,7 +12,8 @@ def nodes():
     for _ in range(5):
         adb("shell", "uiautomator", "dump", "/sdcard/ui.xml")
         text = adb("exec-out", "cat", "/sdcard/ui.xml").stdout.decode("utf8", "replace")
-        try: return list(ET.fromstring(text).iter("node"))
+        # Android 8 also lists what is below the screen, with no size: a person can not press that yet.
+        try: return [n for n in ET.fromstring(text).iter("node") if n.get("bounds") != "[0,0][0,0]"]
         except ET.ParseError: time.sleep(1)
     return []
 def words(n): return (n.get("text") or n.get("content-desc") or "").strip()
@@ -47,14 +48,6 @@ def press(want, **k):
         if again.get("bounds") == n.get("bounds"): break
         n = again
     tap(n); print("ok  pressed", want, n.get("bounds"))
-def opens(want, then, **k):
-    """Presses something and waits for what it opens. A press that is missed is written down and tried once more."""
-    press(want, **k); end = time.time() + 15
-    while time.time() < end:
-        if any(re.search(then, words(n)) for n in nodes()): print("ok  sees", then); return
-        time.sleep(1)
-    shot("missed"); print("MISSED", want, [(words(n), n.get("bounds")) for n in nodes() if words(n)])
-    press(want, **k); sees(then)
 def sees(want, **k): find(want, **k); print("ok  sees", want)
 def person(name, first):
     press("^Choose a sample login$", scroll=True); press("^" + name, scroll=True); sees("OTP sent to"); shot("sign-in"); press("^Verify & Enter$", scroll=True); sees(first)
@@ -69,7 +62,7 @@ if "Success" not in out: sys.exit("The app did not install")
 adb("logcat", "-c"); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity")
 sees("^Mobile number"); shot("01-login")
 press("^About Rekha", scroll=True); sees("Enter as"); shot("02-about"); press("^Continue to Sign In$", scroll=True)
-person("Divya", "Waiting for"); shot("03-family-home"); opens("^Bill$", "Total bill", scroll=True); shot("04-family-bill"); press("^Home$"); opens("^Help$", "Call the nurse", scroll=True); shot("05-family-help")
+person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$", scroll=True); sees("Split with family"); shot("04-family-bill"); press("^Home$"); press("^Help$", scroll=True); sees("Call the nurse"); shot("05-family-help")
 adb("shell", "am", "force-stop", APP); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity"); sees("Waiting for"); shot("05-still-signed-in"); leave(True)
 person("Suresh", "Waiting for"); press("^Book$"); sees("Dr Arjun Rao"); shot("05-book"); press("^Records$"); press("^Open report, Complete blood count", scroll=True); sees("White cells"); shot("05-blood-report"); press("^Close$"); press("^Home$"); leave(True)
 person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); press("^Close$"); leave()
