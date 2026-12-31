@@ -5,6 +5,7 @@ import com.dokar.quickjs.binding.function
 import com.dokar.quickjs.evaluate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -34,7 +35,8 @@ class SampleTransport(private val script: () -> String) : Transport {
         engine = js
     }
     private suspend fun ask(what: JsonObject): JsonElement = withContext(desk) {
-        val text = turn.withLock { open().evaluate<String>("await hospital($what)") }
+        // Once a question has started it runs to its end, even when the page that asked is gone. Stopped halfway, the engine fails the next question.
+        val text = turn.withLock { withContext(NonCancellable) { open().evaluate<String>("await hospital($what)") } }
         val out = Json.parseToJsonElement(text).jsonObject
         out["error"].row()?.let { throw ApiError(it["code"] ?: "server", it["message"] ?: "Something went wrong. Try again") }
         out["data"] ?: JsonNull

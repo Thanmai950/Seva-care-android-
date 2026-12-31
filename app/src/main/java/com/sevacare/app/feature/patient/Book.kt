@@ -46,7 +46,7 @@ fun Book(patientId: String, moving: Row? = null, start: String? = null, side: Bo
         if (doctor != null) { T(app.t("pickDay"), size = S.lead, w = 6, heading = true)
             if (days.data == null) Loading(days.error) else if (open.isEmpty()) Notice(app.t("noFreeDay"), Tone.Warn)
             else Tiles(open, 100.dp, 8) { x -> val on = x["day"] == day
-                Column(Modifier.heightIn(min = 56.dp).clip(CARD).background(if (on) C.brand else Color.White).border(1.dp, if (on) C.brand else C.line, CARD).clickable(role = Role.RadioButton) { wanted = x.s("day") }.semantics(true) { selected = on }.padding(12.dp)) { T(if (x["day"] == today()) app.t("dayToday") else dateLabel(x.s("day")), size = 14.sp, w = 6, color = if (on) Color.White else C.ink); T(app.t("tokensLeft", "x" to x["left"]), size = S.small * .92f, color = if (on) C.onBrand else C.ink2) } }
+                Column(Modifier.heightIn(min = 48.dp).clip(CARD).background(if (on) C.brand else Color.White).border(1.dp, if (on) C.brand else C.line, CARD).clickable(role = Role.RadioButton) { wanted = x.s("day") }.semantics(true) { selected = on }.padding(12.dp)) { T(if (x["day"] == today()) app.t("dayToday") else dateLabel(x.s("day")), size = 14.sp, w = 6, color = if (on) Color.White else C.ink); T(app.t("tokensLeft", "x" to x["left"]), size = S.small * .92f, color = if (on) C.onBrand else C.ink2) } }
             if (moving == null) Field(app.t("problem"), reason, { reason = it }, max = 200) }
         Problem(d)
         if (doctor != null || split) { val panel = side && !split; Row((if (panel) Modifier.lift(DOC, true) else Modifier).fillMaxWidth().background(if (panel) Color.White else C.floor, DOC).padding(start = 18.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -67,7 +67,7 @@ fun BookPage() {
     val who = app.info?.rows("doctors")?.find { it.id == v["doctor_id"] }
     Page(app.t("booked"), narrow = true, scroll = remember { ScrollState(0) }) {
         Ticket(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            Across(top = true) { Grow(4) { Tag(app.t("booked"), Tone.Good, "check"); Small(app.info?.s("hospital") ?: ""); T("${app.t("token")} ${v["token_no"]}", size = 38.sp, w = 8) }; home.row?.row("patient")?.get("uhid")?.let { Qr(it, 92.dp) } }
+            Across(top = true) { Grow(4) { Tag(app.t("booked"), Tone.Good, "check"); Small(app.info?.s("hospital") ?: ""); T("${app.t("token")} ${v["token_no"]}", size = 32.sp, w = 8) }; home.row?.row("patient")?.get("uhid")?.let { Qr(it, 92.dp) } }
             CutLine()
             who?.let { x -> Across { Face(x.s("name"), 52.dp); Grow { Lead(x.s("name")); Small(x.s("dept")) } }
                 Wrap(16) { Fact("calendar", if (v["date"] == today()) app.t("dayToday") else fullDate(v.s("date"))); if (x["from"] != null) Fact("clock", "${hourOf(x.s("from"))} – ${hourOf(x.s("to"))}"); Fact("price", "${app.t("fee")} ${rupees(x.n("fee"))}") } }

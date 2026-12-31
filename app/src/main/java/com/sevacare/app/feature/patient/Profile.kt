@@ -25,7 +25,7 @@ fun Profile() {
     // Everything is drawn at once, so a line does not move away from the finger that is about to press it.
     val ready = listOfNotNull(home, family, got.takeIf { health }).all { it.data != null || it.error != null }
     Page(app.t("profile"), sub = app.info?.s("hospital")) { if (!ready) Loading() else Columns({
-        home.row?.row("patient")?.let { p -> Ticket { Across(top = true) { Grow(2) { Small(app.t("activePatient")); T(p.s("name"), size = 23.sp, heading = true); T(p.s("uhid"), w = 5, color = C.onBrand); care?.get("blood")?.let { T("${app.t("bloodGroup")} $it", color = C.onBrand) } }
+        home.row?.row("patient")?.let { p -> Ticket { Across(top = true) { Grow(2) { Small(app.t("activePatient")); T(p.s("name"), size = 19.sp, heading = true); T(p.s("uhid"), w = 5, color = C.onBrand); care?.get("blood")?.let { T("${app.t("bloodGroup")} $it", color = C.onBrand) } }
             Box(Modifier.clickable(role = Role.Button, onClickLabel = app.t("showCode")) { open = "code" }) { Qr(p.s("uhid"), 96.dp) } } } }
         if (family.data != null) Section(app.t("family"), { Btn(app.t("see"), Look.Quiet, a11y = "${app.t("see")}, ${app.t("family")}") { app.go("family") } }) { if (family.rows.isEmpty()) Muted(app.t("familySub")) else Tiles(family.rows, 140.dp, 10) { a -> Row(Modifier.background(C.floor, CARD).padding(12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Face(a.s("name"), 40.dp); Grow { T(a.s("name"), size = 14.sp, w = 6); Small(a.s("relation")) } } } }
         care?.rows("vitals")?.firstOrNull()?.let { v -> Section(app.t("readings")) { Reads { v["sys"]?.let { add(app.t("bloodPressure"), "$it/${v["dia"]}") }; v["pulse"]?.let { add(app.t("pulse"), it) } } } }

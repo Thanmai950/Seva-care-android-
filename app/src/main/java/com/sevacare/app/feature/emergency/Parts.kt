@@ -25,9 +25,9 @@ val KINDS_OF_CAR = listOf("transport" to "ambulance", "basic" to "care", "icu" t
 @Composable
 fun Call108() {
     val app = LocalApp.current; val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().lift(ROUND, true).clip(ROUND).background(C.bad).padding(20.dp), Arrangement.spacedBy(14.dp)) { OnWall {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T(app.t("dangerNow"), size = 22.sp, heading = true); T(app.t("about108"), size = S.small, color = Color.White) }
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(30.dp)).background(Color.White).clickable(role = Role.Button) { dial(context, "108") }.padding(horizontal = 20.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon("phone", 22.dp, C.bad); T(app.t("call108"), size = 20.sp, w = 6, color = C.bad) }
+    Column(Modifier.fillMaxWidth().lift(ROUND, true).clip(ROUND).background(C.bad).padding(CARD_PAD), Arrangement.spacedBy(14.dp)) { OnWall {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T(app.t("dangerNow"), size = 18.sp, heading = true); T(app.t("about108"), size = S.small, color = Color.White) }
+        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(30.dp)).background(Color.White).clickable(role = Role.Button) { dial(context, "108") }.padding(horizontal = 20.dp, vertical = 10.dp), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon("phone", 22.dp, C.bad); T(app.t("call108"), size = 17.sp, w = 6, color = C.bad) }
     } }
 }
 /** What to do with your hands until help comes. */
@@ -58,8 +58,8 @@ fun TripCard(x: Row) {
     val app = LocalApp.current; val context = LocalContext.current; val d = doer(); val status = x.s("status"); val at = STAGES.indexOf(status); val left = minutesTo(x, Clock.now)
     Ticket(gap = 12) {
         Across { T(x.num("whenAt")?.let { app.t("a_booked", "x" to dayTime(it)) } ?: x.s("hospital"), Modifier.weight(1f), S.small, 6, C.onBrand); if (x.yes("urgent") && status != "asked") Tag(app.t("live"), Tone.Lime) }
-        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { T(if (status == "asked") app.t("a_asked", "x" to x.s("hospital")) else app.t("a_$status"), size = 26.sp, heading = true) }
-        left?.let { T(if (it <= 1) app.t("anyMinute") else app.t("aboutMin", "x" to it), size = 34.sp, w = 8) }
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) { T(if (status == "asked") app.t("a_asked", "x" to x.s("hospital")) else app.t("a_$status"), size = 22.sp, heading = true) }
+        left?.let { T(if (it <= 1) app.t("anyMinute") else app.t("aboutMin", "x" to it), size = 29.sp, w = 8) }
         Row(Modifier.fillMaxWidth().clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) { STAGES.indices.forEach { i -> Box(Modifier.weight(1f).height(8.dp).background(if (i < at) C.sun else if (i == at) C.coral else C.brandDark, PILL)) } }
         CutLine()
         T(join(x["name"], x["need"]?.let { app.t("e_$it") }), w = 6); x["address"]?.let { Small("${app.t(if (x["way"] == "in") "toHospital" else "toHome")}: $it") }

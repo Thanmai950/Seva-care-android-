@@ -4,10 +4,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -29,8 +32,8 @@ object C {
     val bad = Color(0xFF8B1900); val badSoft = Color(0xFFFFE9E4); val badTile = Color(0xFFFFDAD2); val owe = Color(0xFFFFF0EC); val good = brand; val goodSoft = mint; val warn = bad; val warnSoft = badSoft
 }
 class Sizes(big: Boolean) {
-    val small = if (big) 16.sp else 13.sp; val body = if (big) 18.sp else 15.sp; val lead = if (big) 21.sp else 18.sp
-    val title = if (big) 25.sp else 21.sp; val head = if (big) 35.sp else 30.sp; val huge = if (big) 57.sp else 48.sp
+    val small = if (big) 15.sp else 12.5.sp; val body = if (big) 17.sp else 14.5.sp; val lead = if (big) 20.sp else 16.sp
+    val title = if (big) 23.sp else 18.sp; val head = if (big) 31.sp else 25.sp; val huge = if (big) 48.sp else 38.sp
 }
 val LocalSizes = staticCompositionLocalOf { Sizes(false) }
 val S: Sizes @Composable @ReadOnlyComposable get() = LocalSizes.current
@@ -38,6 +41,19 @@ val S: Sizes @Composable @ReadOnlyComposable get() = LocalSizes.current
 private fun family(w4: Int, w5: Int, w6: Int) = FontFamily(Font(w4, FontWeight.Normal), Font(w5, FontWeight.Medium), Font(w6, FontWeight.SemiBold))
 private val LATIN = FontFamily(Font(R.font.plus_jakarta_400, FontWeight.Normal), Font(R.font.plus_jakarta_600, FontWeight.SemiBold), Font(R.font.plus_jakarta_700, FontWeight.Bold), Font(R.font.plus_jakarta_800, FontWeight.ExtraBold))
 private val FAMILY = mapOf("hi" to family(R.font.anek_devanagari_400, R.font.anek_devanagari_500, R.font.anek_devanagari_600), "kn" to family(R.font.anek_kannada_400, R.font.anek_kannada_500, R.font.anek_kannada_600), "te" to family(R.font.anek_telugu_400, R.font.anek_telugu_500, R.font.anek_telugu_600))
+
+/**
+ * Many phones are set to show things large, which leaves a page only about 360 dp wide and makes everything on it look
+ * too big. There, sizes shrink a little together, so that a page always has about the same room. Larger text, chosen in
+ * the account or in the phone's own settings, still makes the text larger.
+ */
+@Composable
+fun FitPhone(big: Boolean, content: @Composable () -> Unit) {
+    val wide = LocalConfiguration.current.screenWidthDp; val own = LocalContext.current.resources.displayMetrics.density
+    val part = if (big || wide >= ROOM) 1f else (wide / ROOM).coerceAtLeast(.9f)
+    CompositionLocalProvider(LocalDensity provides Density(own * part, LocalDensity.current.fontScale), content = content)
+}
+private const val ROOM = 392f
 
 /** How wide the space for a screen is. Screens put things side by side when there is room. */
 val LocalRoom = compositionLocalOf { 360.dp }
@@ -52,5 +68,5 @@ fun SevaTheme(app: Session, content: @Composable () -> Unit) {
     val base = style(sizes.body); val strong = style(sizes.title, FontWeight.ExtraBold)
     val type = Typography(displayLarge = strong, displayMedium = strong, displaySmall = strong, headlineLarge = strong, headlineMedium = strong, headlineSmall = strong, titleLarge = strong, titleMedium = style(sizes.lead, FontWeight.Bold), titleSmall = base, bodyLarge = base, bodyMedium = base, bodySmall = style(sizes.small), labelLarge = style(sizes.body, FontWeight.SemiBold), labelMedium = style(sizes.small, FontWeight.SemiBold), labelSmall = style(sizes.small))
     val colors = lightColorScheme(primary = C.brand, onPrimary = Color.White, primaryContainer = C.goodSoft, onPrimaryContainer = C.ink, secondary = C.brand, onSecondary = Color.White, secondaryContainer = C.goodSoft, onSecondaryContainer = C.ink, tertiary = C.brand, background = C.canvas, onBackground = C.ink, surface = Color.White, onSurface = C.ink, surfaceVariant = C.floor, onSurfaceVariant = C.ink2, surfaceTint = Color.White, outline = C.edge, outlineVariant = C.hair, error = C.bad, onError = Color.White, errorContainer = C.badSoft, onErrorContainer = C.bad, surfaceContainerLowest = Color.White, surfaceContainerLow = Color.White, surfaceContainer = Color.White, surfaceContainerHigh = Color.White, surfaceContainerHighest = C.floor, scrim = C.ink)
-    MaterialTheme(colorScheme = colors, typography = type) { CompositionLocalProvider(LocalSizes provides sizes, LocalContentColor provides C.ink, LocalTextStyle provides base, content = content) }
+    MaterialTheme(colorScheme = colors, typography = type) { CompositionLocalProvider(LocalSizes provides sizes, LocalContentColor provides C.ink, LocalTextStyle provides base) { FitPhone(app.big, content) } }
 }

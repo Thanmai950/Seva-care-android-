@@ -18,9 +18,9 @@ private class Stage(val key: String, val name: String, val list: List<Row>)
 /** Stages of the work: beside each other on a big screen, one at a time on a phone. */
 @Composable
 private fun Stages(label: String, all: List<Stage>, at: String, change: (String) -> Unit, item: @Composable (Row) -> Unit) { val room = LocalRoom.current; val n = if (room >= 1100.dp) all.size else if (room >= 700.dp) 2 else 1
-    @Composable fun lane(s: Stage, m: Modifier = Modifier, title: Boolean) = Column(m, Arrangement.spacedBy(12.dp)) { if (title) T("${s.name}  ${s.list.size}", size = 18.sp, w = 6, heading = true); s.list.forEach { item(it) }; if (s.list.isEmpty()) Empty("Nothing here") }
+    @Composable fun lane(s: Stage, m: Modifier = Modifier, title: Boolean) = Column(m, Arrangement.spacedBy(12.dp)) { if (title) T("${s.name}  ${s.list.size}", size = 15.sp, w = 6, heading = true); s.list.forEach { item(it) }; if (s.list.isEmpty()) Empty("Nothing here") }
     if (n == 1) { Stack(16) { Segments(label, all.map { it.key to "${it.name}\n${it.list.size}" }, at) { change(it) }; all.find { it.key == at }?.let { lane(it, title = false) } } }
-    else CompositionLocalProvider(LocalRoom provides room / n) { Stack(20) { all.chunked(n).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { line.forEach { lane(it, Modifier.weight(1f), true) }; repeat(n - line.size) { Spacer(Modifier.weight(1f)) } } } } }
+    else CompositionLocalProvider(LocalRoom provides room / n) { Stack(16) { all.chunked(n).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { line.forEach { lane(it, Modifier.weight(1f), true) }; repeat(n - line.size) { Spacer(Modifier.weight(1f)) } } } } }
 }
 /** One piece of work: what, for whom, and why. The buttons come from the page that shows it. */
 @Composable
@@ -33,7 +33,7 @@ private fun TestRow(o: Row, limit: Long, act: @Composable ColumnScope.() -> Unit
     }
 }
 private fun limit(o: Row) = if (o.yes("urgent")) 20L else 60L
-@Composable private fun TubeLabel(o: Row, close: () -> Unit) = Sheet("Write this on the tube", close) { Box(Modifier.fillMaxWidth().background(C.goodSoft, CARD).padding(20.dp), Alignment.Center) { T(o.s("sample_no"), size = 32.sp, w = 8) }; T(join(o["name"], o.row("patient")?.get("name"))); Btn("Done", full = true, press = close) }
+@Composable private fun TubeLabel(o: Row, close: () -> Unit) = Sheet("Write this on the tube", close) { Box(Modifier.fillMaxWidth().background(C.goodSoft, CARD).padding(CARD_PAD), Alignment.Center) { T(o.s("sample_no"), size = 27.sp, w = 8) }; T(join(o["name"], o.row("patient")?.get("name"))); Btn("Done", full = true, press = close) }
 
 /** The lab's work and the scan room's work, from the order to the signed report. A small hospital's lab does both. */
 @Composable
@@ -56,7 +56,7 @@ fun TestRoom() { val app = LocalApp.current; val lab = app.role == "lab"; val go
 /** Blood and urine to collect at the bedside, ward by ward. */
 @Composable
 fun Samples() { val got = load("samples.list"); val d = doer(); var tube by remember { mutableStateOf<Row?>(null) }; val all = got.row?.rows("samples")
-    Page("Samples", big = all?.size?.toString(), sub = "to collect in the wards") { Show(got) { Problem(d); if (all.isNullOrEmpty()) Empty("No samples to collect") else all.groupBy { it.row("bed")?.get("ward") ?: "On the way" }.forEach { (ward, list) -> Stack(12) { T(ward, size = 18.sp, w = 6, heading = true); Tiles(list, 300.dp) { o -> val form = o.row("form"); TestRow(o, limit(o)) { form?.get("sample")?.let { Small(it + if (form["prep"] == "fasting") ". Only if nothing was eaten for 8 to 12 hours" else "", w = 5) }
+    Page("Samples", big = all?.size?.toString(), sub = "to collect in the wards") { Show(got) { Problem(d); if (all.isNullOrEmpty()) Empty("No samples to collect") else all.groupBy { it.row("bed")?.get("ward") ?: "On the way" }.forEach { (ward, list) -> Stack(12) { T(ward, size = 15.sp, w = 6, heading = true); Tiles(list, 300.dp) { o -> val form = o.row("form"); TestRow(o, limit(o)) { form?.get("sample")?.let { Small(it + if (form["prep"] == "fasting") ". Only if nothing was eaten for 8 to 12 hours" else "", w = 5) }
         Btn("Sample taken", icon = "lab", busy = d.busy == o.id, a11y = "Sample taken: ${o["name"]} for ${o.row("patient")?.get("name")}") { d.run("order.take", obj("id" to o.id), tag = o.id) { tube = o.with("sample_no" to it.row()?.get("sample_no")) } } } } } } } }
     tube?.let { TubeLabel(it) { tube = null } }
 }

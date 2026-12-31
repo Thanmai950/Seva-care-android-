@@ -39,7 +39,7 @@ fun Setup(id: String?) {
     Page(if (ready) "Setup" else "Set up your hospital", kick = "Administrator", sub = "${list.size} parts, ${list.count { it.done }} filled in") {
         if (!ready) Muted("Follow the line. You can stop at any point and come back, and change everything later.")
         Block { Column(Modifier.padding(16.dp)) {
-            list.forEach { s -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 84.dp).clickable(role = Role.Button) { app.go("setup", s.key) }, Arrangement.spacedBy(16.dp)) {
+            list.forEach { s -> Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 72.dp).clickable(role = Role.Button) { app.go("setup", s.key) }, Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.width(40.dp).fillMaxHeight(), Alignment.TopCenter) { Box(Modifier.width(4.dp).fillMaxHeight().padding(top = 28.dp).background(if (s.done) C.brand else C.hair)); Box(Modifier.padding(top = 12.dp).size(32.dp).clip(CircleShape).background(if (s.done) C.brand else well).border(if (s.done) 0.dp else 4.dp, if (s.done) C.brand else if (s.key == next) C.sun else C.hair, CircleShape), Alignment.Center) { if (s.done) Icon("check", 18.dp, Color.White) } }
                 Column(Modifier.weight(1f).padding(vertical = 12.dp)) { Lead(s.name); Muted(s.note) }; Box(Modifier.padding(top = 18.dp)) { Icon("right", 18.dp, C.ink2) }
             } }
