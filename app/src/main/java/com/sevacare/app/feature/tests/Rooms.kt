@@ -19,7 +19,7 @@ private class Stage(val key: String, val name: String, val list: List<Row>)
 @Composable
 private fun Stages(label: String, all: List<Stage>, at: String, change: (String) -> Unit, item: @Composable (Row) -> Unit) { val room = LocalRoom.current; val n = if (room >= 1100.dp) all.size else if (room >= 700.dp) 2 else 1
     @Composable fun lane(s: Stage, m: Modifier = Modifier, title: Boolean) = Column(m, Arrangement.spacedBy(12.dp)) { if (title) T("${s.name}  ${s.list.size}", size = 18.sp, w = 6, heading = true); s.list.forEach { item(it) }; if (s.list.isEmpty()) Empty("Nothing here") }
-    if (n == 1) { Stack(16) { Segments(label, all.map { it.key to "${it.name}\n${it.list.size}" }, at, change); all.find { it.key == at }?.let { lane(it, title = false) } } }
+    if (n == 1) { Stack(16) { Segments(label, all.map { it.key to "${it.name}\n${it.list.size}" }, at) { change(it) }; all.find { it.key == at }?.let { lane(it, title = false) } } }
     else CompositionLocalProvider(LocalRoom provides room / n) { Stack(20) { all.chunked(n).forEach { line -> Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) { line.forEach { lane(it, Modifier.weight(1f), true) }; repeat(n - line.size) { Spacer(Modifier.weight(1f)) } } } } }
 }
 /** One piece of work: what, for whom, and why. The buttons come from the page that shows it. */

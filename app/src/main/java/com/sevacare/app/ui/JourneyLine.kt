@@ -28,7 +28,7 @@ fun JourneyLine(steps: List<Row>) {
     val past = steps.filter { it["status"] == "done" }.sortedBy { it.n("done_at") }
     val fold = past.size > 3 && past.size < steps.size
     val list = (if (fold && !all) past.takeLast(1) else past) + steps.filter { it["status"] == "active" } + steps.filter { it["status"] == "waiting" }
-    fun color(x: Row) = if (x["status"] == "waiting") C.hair else if (x["status"] == "active") C.coral else C.brand
+    fun color(x: Row) = if (x["status"] == "waiting") Color(0xFFDDE4E2) else if (x["status"] == "active") C.coral else C.brand
     val stations = list.mapIndexed { i, x -> Station(x, color(x), list.getOrNull(i - 1)?.let(::color), x["status"] != "done", i > 0 && x["status"] != "done" && list[i - 1]["status"] == "done") }
     Column {
         if (fold) Row(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { all = !all }.padding(start = 58.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("check", 18.dp, C.good); T(app.t("stepsDone", "x" to past.size), w = 5, color = C.ink2) }
@@ -46,7 +46,7 @@ private fun StationRow(s: Station, last: Boolean) {
             when (status) {
                 "active" -> { drawCircle(C.badSoft, 14 * u, Offset(cx, cy)); drawCircle(s.color, 8 * u, Offset(cx, cy)) }
                 "waiting" -> { drawCircle(C.edge, 9 * u, Offset(cx, cy)); drawCircle(Color.White, 7 * u, Offset(cx, cy)) }
-                else -> { drawCircle(s.color, 10 * u, Offset(cx, cy)); drawCircle(C.sun, 6 * u, Offset(cx, cy)) }
+                else -> { drawCircle(s.color, 10 * u, Offset(cx, cy)); drawCircle(Color.White, 4 * u, Offset(cx, cy)) }
             }
         }
         Column(Modifier.padding(top = if (s.bend) 24.dp else 2.dp, bottom = 18.dp), Arrangement.spacedBy(4.dp)) {

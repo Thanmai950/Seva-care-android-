@@ -47,4 +47,8 @@ class RulesTest {
         assertEquals("https://care.example.in", Session.normal(" care.example.in/ ")); assertEquals("http://192.168.1.5:4000", Session.normal("http://192.168.1.5:4000")); assertNull(Session.normal("hello")); assertNull(Session.normal("https://care.example.in/login"))
     }
     @Test fun `work that may wait is the same as on the server`() { assertTrue(CAN_WAIT.containsAll(listOf("vitals.add", "note.add", "dose.give", "task.done"))); assertFalse(Offline.canWait("pay.start")); assertFalse(Offline.canWait("order.add")) }
+    @Test fun `a hospital number makes the same QR code as on the website`() {
+        val rows = "1fcf47f 105d841 174e25d 174e95d 175295d 1044741 1fd557f 7200 1544112 2b9b61 16e277d 15a6d4b 18e2669 dbe6a9 144489d fbe2ca 17d51f8 1bb1a 1fc755f 1049d1b 17567f8 174675a 1758a55 104e08a 1fd11fb"
+        assertEquals(rows, com.sevacare.app.ui.qr("H251105453").joinToString(" ") { r -> r.fold(0) { n, on -> n * 2 + if (on) 1 else 0 }.toString(16) })
+    }
 }

@@ -44,16 +44,19 @@ def sees(want, **k): find(want, **k); print("ok  sees", want)
 def person(name, first):
     press("^Choose a sample login$", scroll=True); press("^" + name, scroll=True); sees("OTP sent to"); shot("sign-in"); press("^Verify & Enter$", scroll=True); sees(first)
     if any(words(n) == "Got it" for n in nodes()): press("^Got it$")
-def leave(): press("^Your account"); press("^Sign out$", scroll=True)
+def leave(family=False):
+    if family: press("^Profile$")
+    else: press("^Your account")
+    press("^Sign out$", scroll=True)
 
 out = adb("install", "-r", "-g", apk).stdout.decode(); print(out.strip())
 if "Success" not in out: sys.exit("The app did not install")
 adb("logcat", "-c"); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity")
 sees("^Mobile number"); shot("01-login")
 press("^About Rekha", scroll=True); sees("Enter as"); shot("02-about"); press("^Continue to Sign In$", scroll=True)
-person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$"); sees("Total bill"); shot("04-family-bill"); press("^Help$"); sees("Call the nurse"); shot("05-family-help"); 
-adb("shell", "am", "force-stop", APP); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity"); sees("Waiting for"); shot("05-still-signed-in"); leave()
-person("Suresh", "Waiting for"); press("^Health$"); press("^Open report, Complete blood count", scroll=True); sees("White cells"); shot("05-blood-report"); press("^Close$"); press("^Home$"); leave()
+person("Divya", "Waiting for"); shot("03-family-home"); press("^Bill$", scroll=True); sees("Total bill"); shot("04-family-bill"); press("^Home$"); press("^Help$", scroll=True); sees("Call the nurse"); shot("05-family-help")
+adb("shell", "am", "force-stop", APP); adb("shell", "am", "start", "-W", "-n", f"{APP}/com.sevacare.app.MainActivity"); sees("Waiting for"); shot("05-still-signed-in"); leave(True)
+person("Suresh", "Waiting for"); press("^Book$"); sees("Dr Arjun Rao"); shot("05-book"); press("^Records$"); press("^Open report, Complete blood count", scroll=True); sees("White cells"); shot("05-blood-report"); press("^Close$"); press("^Home$"); leave(True)
 person("Lakshmi", "Intensive care"); shot("06-nurse"); press("Gopal Hegde", scroll=True); sees("Next doses|Readings"); shot("07-chart"); press("^Readings$"); shot("08-readings"); press("^Close$"); leave()
 person("Raghunath", "Beds in use"); shot("09-chairman"); press("^Reports$"); sees("Money received"); shot("10-reports"); leave()
 press("^Choose a sample login$", scroll=True); press("Set up a new hospital", scroll=True); sees("Set up your hospital"); shot("11-new-hospital")

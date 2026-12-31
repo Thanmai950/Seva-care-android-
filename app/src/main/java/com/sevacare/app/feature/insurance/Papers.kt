@@ -66,6 +66,6 @@ fun Papers(patientId: String, kinds: List<String> = listOf("insurance_card", "id
 @Composable
 fun AskCard(patientId: String, ask: String, kinds: List<String>) {
     val app = LocalApp.current; val d = doer()
-    Card(C.sun, true) { Across { Tile("shield", true); T(app.t("deskNeeds"), Modifier.weight(1f), S.lead, 6, heading = true) }; T(ask)
+    Card(C.coral, true) { Across { Tile("shield", true); T(app.t("deskNeeds"), Modifier.weight(1f), S.lead, 6, heading = true) }; T(ask)
         if (kinds.isNotEmpty()) Papers(patientId, kinds, true) else Btn(app.t("done"), icon = "check", busy = d.busy != null) { d.run("claim.answered", obj("patientId" to patientId), "The insurance desk has been told") }; Problem(d) }
 }

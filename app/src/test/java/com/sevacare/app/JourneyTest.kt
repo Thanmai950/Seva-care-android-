@@ -16,11 +16,11 @@ class JourneyTest {
     @Before fun server() = assumeTrue("Set BASE to a demo server", BASE.isNotEmpty())
 
     @Test fun `a stay ends - insurer, family, payment, gate, cleaning`() { val at = People(rule); at.run {
-        val arun = enter("Arun"); assertFalse(canPress("Health"))
+        val arun = enter("Arun"); assertFalse(canPress("Records"))
         val divya = enter("Divya"); sees("Waiting for: Insurance company"); press("Remind them"); sees("Reminder sent")
         val neha = enter("Neha"); pressLike("Suresh Kumar"); fill("Approved amount", "68000"); fill("Approval number", "FA-2207"); snap("j-claim"); press("Record approval"); sees("Final approval received, ₹68,000")
-        show(divya); sees("Your turn: pay the bill"); snap("j-turn"); press("Bill"); sees("Confirmed by the insurer"); snap("j-bill"); press("Split with family"); press("Suresh Kumar"); snap("j-split"); press("Send shares"); sees("Your share is")
-        for (who in listOf(divya, arun)) { show(who); if (who == arun) press("Bill"); sees("Your share is"); pressLike("Pay ₹"); sees("Pay your share"); snap("j-pay"); last(texts().last { it.startsWith("Pay ₹") }); press("Complete practice payment"); sees("Receipt R") }
+        show(divya); sees("Your turn: pay the bill"); snap("j-turn"); press("Home"); press("Bill"); sees("Confirmed by the insurer"); snap("j-bill"); press("Split with family"); press("Suresh Kumar"); snap("j-split"); press("Send shares"); sees("Your share is")
+        for (who in listOf(divya, arun)) { show(who); if (who == arun) { press("Home"); press("Bill") }; sees("Your share is"); pressLike("Pay ₹"); sees("Pay your share"); snap("j-pay"); last(texts().last { it.startsWith("Pay ₹") }); press("Complete practice payment"); sees("Receipt R") }
         show(divya); press("Home"); sees("Ready to go home"); snap("j-gate"); val gate = texts().first { Regex("\\d \\d \\d \\d").matches(it) }.replace(" ", "")
         val nurse = enter("Lakshmi"); pressLike("P02 Suresh Kumar"); press("Patient is leaving"); fill("Gate code", gate); snap("j-leave"); press("Confirm"); sees("Bed sent for cleaning")
         val support = enter("Manju"); sees("Private rooms, P02"); snap("j-tasks"); assertEquals("support", support.first.role); neha.first.pause(); nurse.first.pause()
@@ -42,7 +42,7 @@ class JourneyTest {
         val nurse = enter("Lakshmi"); pressLike("G03 Gopal Hegde"); sees("Next doses"); snap("j-nurse"); settle()
         down = true; press("Readings"); fill("Pulse per minute", "83"); snap("j-readings"); press("Save readings"); sees("Not sent yet"); press("Note"); fill("Note", "Slept well, no pain"); press("Save for staff"); sees("No internet"); assertEquals(2, nurse.first.waiting.size); snap("j-offline")
         down = false; until { nurse.first.waiting.isEmpty() }; gone("Not sent yet"); sees("Slept well, no pain"); assertEquals(1, texts().count { it == "Slept well, no pain" })
-        pressLike("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); pressLike("Your account"); press("Sign out"); sees("Sign In")
+        pressLike("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); pressLike("Your account"); press("Sign out"); sees("Sign in to SevaCare")
     } }
     @Test fun `board work - approve, vote, reports, salaries`() { People(rule).run {
         val admin = enter("Imran"); tab("salaries"); pressLike("Lakshmi Prasad"); fill("Unpaid days", "2"); fill("Add", "1500"); snap("j-salary"); press("Save"); sees("2 days unpaid"); press("Send to the chairman"); pressLike("Yes, ₹"); sees("Waiting for the chairman")
@@ -55,7 +55,7 @@ class JourneyTest {
     } }
     @Test fun `signing in - OTP, a wrong password, a new password`() { People(rule).run {
         outside(); snap("j-signin"); pressLike("About Rekha"); sees("Enter as"); snap("j-welcome"); press("Continue to Sign In"); press("Choose a sample login"); snap("j-people"); pressLike("Suresh Kumar"); sees("OTP sent to 90000 00012"); snap("j-otp"); press("Verify & Enter"); sees("Suresh Kumar"); snap("j-in")
-        pressLike("Your account"); press("Set a password"); fill("New password", "Ganga-1968"); snap("j-password"); press("Save password"); sees("Password saved"); pressLike("Your account"); press("Sign out")
+        tab("profile"); press("Set a password"); fill("New password", "Ganga-1968"); snap("j-password"); press("Save password"); sees("Password saved"); press("Sign out")
         press("Password"); fill("Mobile number", "9000000012"); fill("Password", "wrong-one"); press("Verify & Enter"); sees("not right"); fill("Password", "Ganga-1968"); press("Verify & Enter"); sees("Book a doctor")
     } }
     @Test fun `a health record since birth - add, share, open, stop`() { People(rule).run {
@@ -63,7 +63,7 @@ class JourneyTest {
         press("Bring from a hospital"); press("City Care Hospital"); fill("Code from that hospital", "11111-11111"); snap("j-bring"); press("Bring my record"); sees("5 records added"); snap("j-brought"); press("Got it"); sees("Sent by the hospital")
         press("Share with a hospital"); fill("Which hospital or doctor?", "Dr Rao, City Clinic"); snap("j-share"); press("Get a code"); settle(); snap("j-code")
         val code = texts().first { Regex("[A-Z0-9]{5}-[A-Z0-9]{5}").matches(it) }; press("Got it"); press("Close")
-        pressLike("Your account"); press("Sign out"); pressLike("About Rekha"); press("Open a record with a code"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")
+        tab("profile"); press("Sign out"); pressLike("About Rekha"); press("Open a record with a code"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")
     } }
     @Test fun `a blood report - sample, a dangerous value is stopped, the patient reads it`() { People(rule).run {
         enter("Anita"); snap("j-lab"); pressLike("Sample taken: Kidney function"); snap("j-label"); press("Done"); pressLike("In the lab"); pressLike("Enter values: Kidney function"); fill("Creatinine, mg/dL", "1.9"); fill("Potassium, mEq/L", "6.6"); fill("Sodium, mEq/L", "138"); snap("j-values")
@@ -76,5 +76,9 @@ class JourneyTest {
         enter("Dr Kiran"); tab("results"); snap("j-to-sign"); pressLike("Read and sign"); settle(); snap("j-sign"); fill("What the scan shows", "The lungs are clear. The heart is of usual size."); fill("Conclusion", "Normal chest X-ray"); press("Sign the report"); sees("Signed")
         enter("Dr Meera"); tab("results"); snap("j-results"); pressLike("Open report: Chest X-ray for Rukmini"); settle(); snap("j-read"); press("I have read it"); sees("Marked as read")
         enter("Lakshmi"); tab("samples"); snap("j-samples")
+    } }
+    @Test fun `booking a doctor on a phone, and the code a desk scans`() { People(rule).run {
+        enter("Asha"); snap("j-home"); pressLike("Book a doctor"); snap("j-book"); pressLike("Dr Vikram"); settle(); snap("j-book-day"); fill("What is the problem? (optional)", "Fever since Monday"); press("Get a token"); sees("Token"); snap("j-booked"); press("See my token")
+        press("Show my code"); sees("Show this at any desk"); snap("j-mycode"); press("Close"); tab("profile"); snap("j-profile"); tab("family"); snap("j-family"); tab("help"); snap("j-help")
     } }
 }

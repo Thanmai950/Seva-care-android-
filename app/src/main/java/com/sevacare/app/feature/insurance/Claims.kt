@@ -22,7 +22,9 @@ fun Claims(id: String?) {
     val open = all.find { it.id == id }; if (open != null) return Claim(open, x!!.s("hospital"))
     fun side(c: Row) = if (c["query"] != null) "todo" else STAGE[c["stage"]]?.second
     val asks = all.count { it["query"] != null }
-    Page("Pending claims", deep = true, big = x?.let { short(all.filter { side(it) != "done" }.sumOf { it.num("final_asked") ?: it.num("asked") ?: it.n("expected") }) }, sub = "${all.count { side(it) == "todo" }} for us to send, ${all.count { side(it) == "insurer" }} with the insurer", alert = if (asks > 0) "$asks ${if (asks == 1) "question" else "questions"} to answer" else null) { Show(got) {
+    fun count(key: String) = all.count { side(it) == key }
+    Page("Claims", sub = app.info?.s("hospital"), alert = if (asks > 0) "$asks ${if (asks == 1) "question" else "questions"} to answer" else null) { Show(got) {
+        Stats(Stat("Pending claims", short(all.filter { side(it) != "done" }.sumOf { it.num("final_asked") ?: it.num("asked") ?: it.n("expected") }), "shield", lit = true), Stat("For us to send", "${count("todo")}", "ahead", if (count("todo") > 0) "Papers and questions" else "Nothing to send", if (count("todo") > 0) Tone.Bad else Tone.Good), Stat("With the insurer", "${count("insurer")}", "clock"), Stat("Answered", "${count("done")}", "check"))
         if (all.size > 6) Search(q, { q = it }, "Find a claim", "Name, insurer or policy number")
         val groups = listOf("todo" to "For us to send", "insurer" to "With the insurer", "done" to "Answered").map { (key, name) -> Triple(key, name, all.filter { (if (it["query"] != null) "todo" else STAGE[it["stage"]]?.second) == key && matches(q, it.row("visit")?.row("patient")?.get("name"), it["insurer"], it["policyNo"]) }.sortedBy { it.num("clock_at") ?: Long.MAX_VALUE }) }
         @Composable fun column(g: Triple<String, String, List<Row>>) = Section("${g.second}, ${g.third.size}") { if (g.third.isEmpty()) Muted("Nothing here"); g.third.forEach { c -> ClaimCard(c, g.first) { app.go("claims", c.id) } } }

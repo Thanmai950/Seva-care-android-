@@ -37,7 +37,7 @@ private fun OrderLine(o: Row, d: Doer) {
 fun Stock() {
     val got = load("stock.list"); val d = doer(); var q by typing(); var item by remember { mutableStateOf<Row?>(null) }; fun low(x: Row) = x.n("stock") <= x.n("reorder")
     val low = got.row?.rows("items")?.count(::low) ?: 0
-    Page("Stock", big = got.row?.rows("items")?.size?.toString(), sub = "medicines on the shelf", alert = if (low > 0) "$low to order" else null) { Show(got) { x -> val all = x.rows("items"); if (all.size > 8) Search(q, { q = it }, "Find a medicine")
+    Page("Stock", sub = "What to order is at the top") { Show(got) { x -> val all = x.rows("items"); Stats(Stat("Medicines on the shelf", "${all.size}", "box", lit = true), Stat("To order", "$low", "alert", if (low > 0) "At or below the limit" else "Enough of everything", if (low > 0) Tone.Bad else Tone.Good)); if (all.size > 8) Search(q, { q = it }, "Find a medicine")
         Rows(all.filter { matches(q, it["label"]) }.sortedByDescending(::low)) { m -> val e = m["expiry"]; val old = e != null && e < x.s("today")
             Ends(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) { Column { T(m.s("label"), w = 6); Small(if (e == null) "None received yet" else (if (old) "Expired " else "Expires ") + monthShort(e.take(10)), color = if (old) C.bad else C.ink2) }; Beside { if (low(m)) Tag("Order more", Tone.Bad, "alert"); T(grouped(m.n("stock")), w = 6); Btn("Receive", Look.Quiet, a11y = "Receive ${m["label"]}") { d.error = null; item = m } } } }
     } }

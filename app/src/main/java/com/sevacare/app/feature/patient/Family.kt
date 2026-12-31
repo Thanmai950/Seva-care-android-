@@ -17,13 +17,17 @@ import com.sevacare.app.ui.*
 @Composable
 fun Family() {
     val app = LocalApp.current; val got = load("family.list", app.ofPatient); val manage = app.hat?.type == "patient"; var edit by remember { mutableStateOf<Row?>(null) }
-    Page(app.t("family"), kick = app.hat?.name, sub = app.t("familySub")) { ShowList(got) { list ->
-        list.find { it.yes("mine") }?.let { m -> Panel(C.sun) { Across { T("Attender pass", Modifier.weight(1f), S.lead, 6); Face(m.s("name"), lit = true) }; T("${m["name"]}, ${m.s("relation").lowercase()} of ${app.hat?.name}"); T(m.s("pass_code").toList().joinToString(" "), size = S.head, w = 6); Small("Show this code to the guard or the nurse to enter the ward", color = C.ink) } }
-        Rows(list.filter { !it.yes("mine") }) { a -> Item { Face(a.s("name"), 52.dp); val h = a.yes("can_medical"); val b = a.yes("can_pay")
-            Ends(Modifier.weight(1f)) { Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { Column { T(a.s("name"), w = 6); Small(join(a["relation"], a["phone"])) }; Wrap(6) { Tag(if (h) "Sees health" else "No health records", if (h) Tone.Good else Tone.Plain, if (h) "check" else "lock"); Tag(if (b) "Sees and pays bills" else "No bills", if (b) Tone.Good else Tone.Plain, if (b) "check" else "lock") } }
-                if (manage) Btn("Change", Look.Plain, a11y = "Change ${a["name"]}") { edit = a } } } }
+    val d = doer(); val add: (@Composable FlowRowScope.() -> Unit)? = if (manage) ({ Btn("Add someone", icon = "plus") { edit = Row(NOTHING) } }) else null
+    fun allow(a: Row, medical: Boolean, pay: Boolean) = d.run("family.save", obj("patientId" to app.pid, "id" to a.id, "name" to a["name"], "phone" to a["phone"], "relation" to a["relation"], "canMedical" to medical, "canPay" to pay), "Saved", a.id)
+    Page(app.t("family"), sub = app.t("familySub"), aside = add) { ShowList(got) { list ->
+        list.find { it.yes("mine") }?.let { m -> Ticket { Across { T("Attender pass", Modifier.weight(1f), S.lead, 6); Face(m.s("name"), 44.dp) }; T("${m["name"]}, ${m.s("relation").lowercase()} of ${app.hat?.name}", color = C.onBrand); CutLine(); T(m.s("pass_code").toList().joinToString(" "), size = S.head, w = 8); Small("Show this code to the guard or the nurse to enter the ward") } }
+        Tiles(list.filter { !it.yes("mine") }, 320.dp, 16) { a -> val h = a.yes("can_medical"); val b = a.yes("can_pay"); val first = a.s("name").substringBefore(' ')
+            Card { Across { Face(a.s("name"), 52.dp); Grow { Lead(a.s("name")); Muted(join(a["relation"], a["phone"])) }; if (manage) Btn("Change", Look.Plain, a11y = "Change ${a["name"]}") { edit = a } }
+                if (manage) { Hair(); Toggle("See health records, $first", h) { allow(a, it, b) }; Toggle("See and pay bills, $first", b) { allow(a, h, it) } }
+                else Wrap(6) { Tag(if (h) "Sees health" else "No health records", if (h) Tone.Good else Tone.Plain, if (h) "check" else "lock"); Tag(if (b) "Sees and pays bills" else "No bills", if (b) Tone.Good else Tone.Plain, if (b) "check" else "lock") } } }
+        Problem(d)
         if (manage && list.isEmpty()) Empty("No one has been added yet", "family")
-        if (manage) Btn("Add someone", Look.Line, "plus", full = true) { edit = Row(NOTHING) }
+        if (manage) Ticket(press = { app.go("care", "life") }) { Across { Tile("lock"); Grow { Lead(app.t("shareRecord")); Small("A code for another doctor or hospital. You choose how long it works.") }; Icon("right", 20.dp) } }
     } }
     edit?.let { Sheet(if (it["id"] != null) "Change access" else "Add someone", { edit = null }) { EditAttender(it) { edit = null } } }
 }

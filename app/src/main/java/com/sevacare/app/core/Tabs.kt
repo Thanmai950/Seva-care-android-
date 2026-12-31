@@ -9,7 +9,7 @@ val GROUPS = listOf("Hospital", "Money", "People", "You")
 
 /** Words that patients and ward support see are translated. The desks are in English. */
 private val TABS = listOf(
-    Tab("home", "t:home", "home", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:care", "care", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
+    Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
     Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
     Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"),
     Tab("results", "Reports", "file", "Hospital"), Tab("samples", "Samples", "lab", "Hospital"), Tab("ranges", "Test ranges", "setup", "Hospital"),
@@ -29,7 +29,7 @@ private val NEEDS = mapOf("results" to "lab", "samples" to "lab", "ranges" to "l
 fun keysFor(hat: Hat?, info: Row?): List<String> {
     if (hat == null) return emptyList()
     val self = hat.type == "patient"
-    if (!hat.isStaff) return listOfNotNull("home", "bill".takeIf { self || hat.canPay }, "care".takeIf { self || hat.canMedical }, "help", "family")
+    if (!hat.isStaff) return listOfNotNull("home", "book", "care".takeIf { self || hat.canMedical }, "bill".takeIf { self || hat.canPay }, "help", "family", "profile")
     val parts = info?.texts("parts"); val mine = (ROLE[hat.role] ?: emptyList()).filter { k -> NEEDS[k]?.let { parts == null || it in parts } ?: true }
     // A hospital that is not set up yet starts at Setup.
     // A radiologist or pathologist starts at the reports to sign.
@@ -46,4 +46,10 @@ fun tabsFor(hat: Hat?, info: Row?, t: (String) -> String): List<Tab> = keysFor(h
         x.label.startsWith("t:") -> x.copy(label = t(x.label.drop(2)))
         else -> x
     }
+}
+/** The few that fit along the bottom of a phone. A family reaches the others from Home and Profile, staff from More. */
+fun barOf(tabs: List<Tab>, hat: Hat?, t: (String) -> String): List<Tab> {
+    if (hat?.isStaff == true) return if (tabs.size > 5) tabs.take(4) else tabs
+    fun has(k: String) = tabs.find { it.key == k }
+    return listOfNotNull(has("home"), has("book")?.copy(label = t("book")), has("care") ?: has("bill"), has("profile"))
 }

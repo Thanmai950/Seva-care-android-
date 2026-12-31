@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.sp
@@ -62,15 +63,17 @@ fun T(text: String, modifier: Modifier = Modifier, size: TextUnit = S.body, w: I
 @Composable fun Muted(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) = T(text, modifier, color = if (LocalWall.current) C.onBrand else C.ink2, align = align)
 @Composable fun Lead(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) = T(text, modifier, S.lead, 6, color)
 
-private val MARK = listOf("M12 2.5 4 5.6v6.1c0 4.9 3.3 8.4 8 9.8 4.7-1.4 8-4.9 8-9.8V5.6Z", "M12 8v7M8.5 11.5h7")
+private val MARK = listOf("M5 3.5h14A1.5 1.5 0 0 1 20.5 5v14a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z", "M12 8v8M8 12h8")
 private val PATHS = HashMap<String, List<Path>>()
 @Composable
 fun Icon(name: String, size: Dp = 22.dp, color: Color = LocalContentColor.current, modifier: Modifier = Modifier) {
     val paths = remember(name) { PATHS.getOrPut(name) { (if (name == "mark") MARK else ICONS.getValue(name)).map { PathParser().parsePathString(it).toPath() } } }
     Canvas(modifier.size(size)) { val k = this.size.width / 24f; withTransform({ scale(k, k, androidx.compose.ui.geometry.Offset.Zero) }) { paths.forEach { drawPath(it, color, style = Stroke(if (name == "mark") 2.4f else 1.75f, cap = StrokeCap.Round, join = StrokeJoin.Round)) } } }
 }
-/** The shield and cross on lime. */
-@Composable fun Logo(size: Dp = 44.dp) = Box(Modifier.size(size).background(C.sun, CircleShape), Alignment.Center) { Icon("mark", size * .56f, C.brand) }
+/** A white cross in a square, on emerald. */
+@Composable fun Logo(size: Dp = 44.dp) = Box(Modifier.size(size).background(if (LocalWall.current) Color.White.copy(alpha = .12f) else C.brand, RoundedCornerShape(size * .28f)), Alignment.Center) { Icon("mark", size * .54f, Color.White) }
+/** The soft emerald shadow under a white card. */
+fun Modifier.lift(shape: Shape = ROUND, more: Boolean = false) = shadow(if (more) 14.dp else 7.dp, shape, ambientColor = C.brand.copy(alpha = .22f), spotColor = C.brand.copy(alpha = if (more) .55f else .32f))
 
 /* Arranging */
 @Composable fun Stack(gap: Int = 16, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth(), Arrangement.spacedBy(gap.dp), content = content)
@@ -105,20 +108,20 @@ val LocalOnCard = compositionLocalOf { false }
 /** Whether the nearest ground is warm white, so that what lies on it turns white. */
 val LocalPale = compositionLocalOf { false }
 /** The ground of inputs, chips, icons and rows: warm on white, white on warm. */
-val well: Color @Composable get() = if (LocalWall.current) C.brandDark else if (LocalPale.current) Color.White else C.floor
+val well: Color @Composable get() = if (LocalWall.current) Color.White.copy(alpha = .12f) else if (LocalPale.current) Color.White else C.floor
 @Composable fun OnCard(pale: Boolean = false, content: @Composable () -> Unit) = CompositionLocalProvider(LocalOnCard provides true, LocalWall provides false, LocalPale provides pale, LocalContentColor provides C.ink, content = content)
 /** A box for one thing: warm on the white sheet of a phone, white on the floor of a big screen. */
 @Composable
 fun Block(modifier: Modifier = Modifier, gap: Int = 8, content: @Composable ColumnScope.() -> Unit) { val inside = LocalOnCard.current; val back = well
-    Column(modifier.fillMaxWidth().clip(if (inside) CARD else ROUND).background(if (inside) back else Color.White), Arrangement.spacedBy(gap.dp)) { OnCard(!inside || back == C.floor) { this@Column.content() } } }
-enum class Look { Main, Line, Plain, Quiet, Danger }
+    Column(modifier.fillMaxWidth().then(if (inside) Modifier else Modifier.lift()).clip(if (inside) CARD else ROUND).background(if (inside) back else Color.White), Arrangement.spacedBy(gap.dp)) { OnCard(!inside || back == C.floor) { this@Column.content() } } }
+enum class Look { Main, Line, Plain, Quiet, Danger, Pay }
 
-/** `Main` is the main button: green in a row, lime when it is full width. `Line` is the one next step, in lime. */
+/** `Main` is the main button: emerald, or white on an emerald card. `Line` is a second one in mint, `Pay` settles what is owed. */
 @Composable
 fun Btn(label: String, look: Look = Look.Main, icon: String? = null, busy: Boolean = false, on: Boolean = true, full: Boolean = false, a11y: String? = null, modifier: Modifier = Modifier, after: Boolean = false, press: () -> Unit) {
-    val quiet = look == Look.Quiet; val wall = LocalWall.current; val lime = look == Look.Line || (look == Look.Main && (full || wall))
-    val fore = when { !on -> C.ink3; lime -> C.brand; look == Look.Main -> Color.White; look == Look.Danger -> C.warn; wall -> Color.White; else -> C.brand }
-    val back = when { quiet -> Color.Transparent; !on -> C.deep; lime -> C.sun; look == Look.Main -> C.brand; look == Look.Danger -> C.badSoft; else -> well }
+    val quiet = look == Look.Quiet; val wall = LocalWall.current; val pale = wall && look == Look.Main
+    val fore = when { !on -> C.ink3; pale -> C.brand; look == Look.Main || look == Look.Pay -> Color.White; look == Look.Danger -> C.bad; wall -> Color.White; else -> C.brand }
+    val back = when { quiet -> Color.Transparent; !on -> C.deep; pale -> Color.White; look == Look.Main -> C.brand; look == Look.Pay -> C.bad; look == Look.Line -> C.mint; look == Look.Danger -> C.badTile; else -> well }
     CompositionLocalProvider(LocalContentColor provides fore) {
         Row((if (full) modifier.fillMaxWidth() else modifier).defaultMinSize(minHeight = if (full) 52.dp else 48.dp).clip(PILL).background(back)
             .clickable(on && !busy, role = Role.Button, onClick = press).then(if (a11y != null) Modifier.clearAndSetSemantics { contentDescription = a11y; role = Role.Button; if (!on || busy) disabled(); onClick { press(); true } } else Modifier)
@@ -143,10 +146,10 @@ fun Sure(label: String, sure: String, look: Look = Look.Main, icon: String? = nu
 }
 @Composable fun Spin(size: Dp = 28.dp, color: Color = C.brand) = CircularProgressIndicator(Modifier.size(size), color, if (size > 20.dp) 3.dp else 2.dp)
 
-enum class Tone(val fore: Color, val back: Color) { Plain(C.ink2, C.floor), Bad(C.warn, Color(0xFFFFD9CE)), Good(C.good, C.goodSoft), Warn(C.warn, C.warnSoft), Lime(C.brand, C.sun) }
+enum class Tone(val fore: Color, val back: Color) { Plain(C.ink2, C.deep), Bad(C.bad, C.badTile), Good(C.brand, C.mint), Warn(C.bad, C.badSoft), Lime(C.brand, C.sun) }
 @Composable
 fun Tag(text: String, tone: Tone = Tone.Plain, icon: String? = null) { val fore = if (tone == Tone.Plain && LocalWall.current) Color.White else tone.fore
-    Row(Modifier.clip(PILL).background(if (tone == Tone.Plain) well else tone.back).padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { icon?.let { Icon(it, 14.dp, fore) }; T(text, size = S.small * .93f, color = fore, w = 5) }
+    Row(Modifier.clip(PILL).background(if (tone == Tone.Plain && LocalWall.current) well else tone.back).padding(horizontal = 10.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) { icon?.let { Icon(it, 14.dp, fore) }; T(text, size = S.small * .93f, color = fore, w = 5) }
 }
 @Composable
 fun Notice(tone: Tone = Tone.Bad, icon: String = "alert", content: @Composable ColumnScope.() -> Unit) = Row(Modifier.fillMaxWidth().clip(CARD).background(if (tone == Tone.Plain) well else if (tone == Tone.Bad) C.badSoft else tone.back).padding(horizontal = 16.dp, vertical = 14.dp).semantics(mergeDescendants = true) { if (tone == Tone.Bad) liveRegion = LiveRegionMode.Assertive }, Arrangement.spacedBy(12.dp)) {
@@ -174,78 +177,77 @@ private val DEPT = mapOf("doctor" to "doctor", "nurse" to "care", "lab" to "lab"
 @Composable
 fun Wait(from: Long, limit: Long? = null) { val app = LocalApp.current; val m = since(from); val late = limit != null && limit > 0 && m > limit; Tag(if (late) app.t("late", "x" to app.span(m - limit!!)) else app.span(m), if (late) Tone.Bad else Tone.Plain, if (late) "alert" else "clock") }
 
-/** The two circles behind every green head. */
-fun DrawScope.rings() { val x = size.width - 60.dp.toPx(); val y = 60.dp.toPx(); drawCircle(C.brandDark, 150.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), style = Stroke(2.dp.toPx())); drawCircle(C.brandDark, 70.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y)) }
-/** What the app's frame puts on top of every page on a phone, so that it scrolls away with the head. */
-val LocalTop = compositionLocalOf<(@Composable () -> Unit)?> { null }
-/** The green ground of a head, on a phone up to the edges. */
-@Composable fun Head(gap: Int = 14, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.fillMaxWidth().background(C.brand).drawWithContent { clipRect { rings() }; drawContent() }, Arrangement.spacedBy(gap.dp)) {
-    CompositionLocalProvider(LocalContentColor provides Color.White, LocalWall provides true, LocalPale provides false, LocalOnCard provides false) { LocalTop.current?.invoke(); content() }
+/** The two circles behind an emerald card. */
+fun DrawScope.rings() { val x = size.width - 40.dp.toPx(); val y = 50.dp.toPx(); drawCircle(Color.White.copy(alpha = .07f), 130.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y), style = Stroke(1.5.dp.toPx())); drawCircle(Color.White.copy(alpha = .05f), 70.dp.toPx(), androidx.compose.ui.geometry.Offset(x, y)) }
+/** Whatever is inside lies on emerald. */
+@Composable fun OnWall(content: @Composable () -> Unit) = CompositionLocalProvider(LocalContentColor provides Color.White, LocalWall provides true, LocalPale provides false, LocalOnCard provides false, content = content)
+@Composable fun Kick(text: String, modifier: Modifier = Modifier, title: Boolean = false) = T(text.uppercase(), modifier.clearAndSetSemantics { contentDescription = text; if (title) heading() }, 12.sp, 5, if (LocalWall.current) C.onBrand else C.ink3, spread = true)
+/** The ground of an emerald card: a little lighter in one corner. */
+fun Modifier.emerald(shape: Shape = ROUND) = lift(shape, true).clip(shape).background(Brush.linearGradient(listOf(C.brand, C.brand, Color(0xFF1A615B))))
+/** One emerald card for the thing that matters most on a page. */
+@Composable fun Ticket(modifier: Modifier = Modifier, gap: Int = 10, press: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = Column(modifier.fillMaxWidth().emerald().then(if (press != null) Modifier.clickable(role = Role.Button, onClick = press) else Modifier).padding(20.dp), Arrangement.spacedBy(gap.dp)) { OnWall { this@Column.content() } }
+/** The dashed line where a ticket would be torn, with a notch at each side. */
+@Composable fun CutLine() = Canvas(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp)) {
+    val out = 20.dp.toPx(); drawLine(Color.White.copy(alpha = .3f), androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx())))
+    for (x in listOf(-out, size.width + out)) drawCircle(C.canvas, 9.dp.toPx(), androidx.compose.ui.geometry.Offset(x, 0f))
 }
-/** The white sheet below a green head. */
-@Composable fun Leaf(room: Dp = 24.dp, content: @Composable ColumnScope.() -> Unit) = Box(Modifier.fillMaxWidth().background(C.brand)) { OnCard { Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color.White).padding(start = room, end = room, top = 24.dp, bottom = 120.dp), Arrangement.spacedBy(24.dp), content = content) } }
-@Composable fun Kick(text: String, modifier: Modifier = Modifier, title: Boolean = false) = T(text.uppercase(), modifier.clearAndSetSemantics { contentDescription = text; if (title) heading() }, 13.sp, 5, C.sun, spread = true)
 
 /**
- * A screen that scrolls: a green head with the one number or name that matters, and the white sheet below it.
- * `big` is that number, and then `heading` stands small above it. On a big screen the head is light, or a green card when it is `deep`.
+ * A screen that scrolls: its name and buttons, then its cards on the pale ground.
+ * `big` is a number beside the name. With `deep` the head is one emerald card, and `big` is the number that matters.
  */
 @Composable
-fun Page(heading: String? = null, back: (() -> Unit)? = null, narrow: Boolean = false, aside: (@Composable FlowRowScope.() -> Unit)? = null, kick: String? = null, big: String? = null, sub: String? = null, side: Pair<String, String>? = null, alert: String? = null, deep: Boolean = false, top: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val wide = LocalTop.current == null; val flat = wide && LocalOnCard.current; val number = big.takeIf { !it.isNullOrEmpty() }
-    @Composable fun words(m: Modifier) = Column(m) {
-        if (number != null) { Kick(heading ?: "", title = true); T(number, size = if (number.length > 9) 38.sp else if (number.length > 5) 50.sp else 72.sp, w = 8) }
-        else { kick?.takeIf { it.isNotEmpty() }?.let { Kick(it) }; heading?.let { T(it, size = if (it.length > 14) 28.sp else 38.sp, heading = true) } }
-        sub?.takeIf { it.isNotEmpty() }?.let { T(it, Modifier.padding(top = 2.dp), color = C.onBrand) }
-    }
-    @Composable fun beside() = side?.let { Column(horizontalAlignment = Alignment.End) { T(it.first, size = S.title, w = 6); Small(it.second) } }
+fun Page(heading: String? = null, back: (() -> Unit)? = null, narrow: Boolean = false, aside: (@Composable FlowRowScope.() -> Unit)? = null, kick: String? = null, big: String? = null, sub: String? = null, side: Pair<String, String>? = null, alert: String? = null, deep: Boolean = false, hero: (@Composable () -> Unit)? = null, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
+    val wide = wideScreen; val flat = wide && LocalOnCard.current; val number = big.takeIf { !it.isNullOrEmpty() }
+    @Composable fun beside() = side?.let { Column(horizontalAlignment = Alignment.End) { T(it.first, size = 20.sp, w = 6); Small(it.second) } }
     @Composable fun acts() { if (alert != null || aside != null) Wrap(8) { alert?.let { Tag(it, Tone.Warn) }; aside?.invoke(this) } }
-    if (!wide) return Column(Modifier.fillMaxSize().background(Color.White).verticalScroll(rememberScrollState()).imePadding()) {
-        Head { Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp), Arrangement.spacedBy(14.dp)) {
-            back?.let { IconBtn("back", "Back", modifier = Modifier.background(C.brandDark, CircleShape), press = it) }
-            if (heading != null) Row(Modifier.fillMaxWidth().padding(top = if (back != null) 0.dp else if (number != null) 12.dp else 34.dp), Arrangement.spacedBy(12.dp), Alignment.Bottom) { words(Modifier.weight(1f)); beside() }
-            top?.invoke(this); acts()
-        } }
-        Leaf { content() }
-    }
-    val pad = if (flat) 24.dp else 24.dp
-    Column((if (flat) Modifier.background(Color.White) else Modifier.background(C.floor)).fillMaxSize().verticalScroll(rememberScrollState()).imePadding()) {
-        Column(Modifier.widthIn(max = if (narrow) 1000.dp else 1360.dp).fillMaxWidth().padding(pad), Arrangement.spacedBy(20.dp)) {
-            if (deep || (heading == null && top != null)) CompositionLocalProvider(LocalContentColor provides Color.White, LocalWall provides true, LocalPale provides false) { Column(Modifier.fillMaxWidth().clip(ROUND).background(C.brand).drawWithContent { clipRect { rings() }; drawContent() }.padding(horizontal = 28.dp, vertical = 24.dp), Arrangement.spacedBy(12.dp)) {
-                if (heading != null) Across { back?.let { IconBtn("back", "Back", modifier = Modifier.background(C.brandDark, CircleShape), press = it) }; words(Modifier.weight(1f)); beside(); acts() }; top?.invoke(this) } }
-            else if (heading != null) CompositionLocalProvider(LocalPale provides !flat) { Across {
-                back?.let { IconBtn("back", "Back", modifier = Modifier.background(well, CircleShape), press = it) }
-                Column(Modifier.weight(1f)) { if (flat) kick?.let { Small(it, w = 5) }; Beside(12) { T(heading, Modifier.weight(1f, false), 28.sp, heading = true); number?.let { Box(Modifier.background(C.goodSoft, PILL).padding(horizontal = 12.dp, vertical = 4.dp)) { T(it, w = 6, color = C.brand) } } }; sub?.takeIf { it.isNotEmpty() }?.let { Muted(it) } }
-                beside(); if (!flat) acts()
-            }; if (flat) acts() }
+    @Composable fun returns() { back?.let { IconBtn("back", "Back", modifier = (if (LocalWall.current || flat) Modifier else Modifier.lift(CircleShape)).background(well, CircleShape), press = it) } }
+    Column(Modifier.fillMaxSize().background(if (flat) Color.White else C.canvas).verticalScroll(scroll).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max = if (narrow) 1000.dp else 1360.dp).fillMaxWidth().padding(horizontal = if (wide) 24.dp else 16.dp).padding(top = if (wide) 24.dp else 12.dp, bottom = if (wide) 48.dp else 120.dp), Arrangement.spacedBy(if (wide) 20.dp else 16.dp)) {
+            if (deep && heading != null) Column(Modifier.fillMaxWidth().emerald().drawWithContent { clipRect { rings() }; drawContent() }.padding(horizontal = if (wide) 28.dp else 20.dp, vertical = if (wide) 24.dp else 20.dp), Arrangement.spacedBy(14.dp)) { OnWall {
+                val words: @Composable RowScope.() -> Unit = { Column(Modifier.weight(1f)) {
+                    if (number != null) { Kick(heading, title = true); T(number, size = if (number.length > 9) 34.sp else if (number.length > 5) 40.sp else 48.sp, w = 8) }
+                    else { kick?.takeIf { it.isNotEmpty() }?.let { Kick(it) }; T(heading, size = 28.sp, heading = true) }
+                    sub?.takeIf { it.isNotEmpty() }?.let { T(it, Modifier.padding(top = 2.dp), color = C.onBrand) } } }
+                Across(gap = 14) { returns(); words(); beside(); if (wide) acts() }; hero?.invoke(); if (!wide) acts() } }
+            else if (heading != null) CompositionLocalProvider(LocalPale provides !flat) { Column(Modifier.padding(horizontal = if (wide) 0.dp else 4.dp), Arrangement.spacedBy(12.dp)) {
+                Across {
+                    returns()
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                        T(heading, size = if (heading.length > 18 && !wide) 24.sp else if (wide && !flat) 30.sp else 27.sp, heading = true)
+                        if (number != null) Wrap { Box(Modifier.background(C.mint, PILL).padding(horizontal = 12.dp, vertical = 3.dp)) { T(number, w = 6, color = C.brand) }; sub?.takeIf { it.isNotEmpty() }?.let { Muted(it) } }
+                        else sub?.takeIf { it.isNotEmpty() }?.let { Muted(it) }
+                    }
+                    beside(); if (wide && !flat) acts()
+                }; if (!wide || flat) acts() } }
             CompositionLocalProvider(LocalPale provides !flat) { content() }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
 @Composable fun Section(heading: String, aside: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val inside = LocalOnCard.current; val pale = inside && LocalPale.current
-    Stack(12, if (inside) Modifier else Modifier.clip(ROUND).background(Color.White).padding(24.dp)) { OnCard(pale) { Across { T(heading, Modifier.weight(1f), 20.sp, 6, heading = true); aside?.invoke() }; content() } }
+    Stack(12, if (inside) Modifier else Modifier.lift().clip(ROUND).background(Color.White).padding(if (wideScreen) 24.dp else 20.dp)) { OnCard(pale) { Across { T(heading, Modifier.weight(1f), 18.sp, 6, heading = true); aside?.invoke() }; content() } }
 }
 /** `thick` draws a line around it, for the one that cannot wait. */
 @Composable fun Card(edge: Color = C.hair, thick: Boolean = false, back: Color = Color.Unspecified, press: (() -> Unit)? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val inside = LocalOnCard.current; val shape = if (inside) CARD else ROUND; val ground = back.takeOrElse { if (inside) well else Color.White }
-    Column(modifier.fillMaxWidth().clip(shape).background(ground).then(if (thick) Modifier.border(2.dp, edge, shape) else Modifier).then(if (press != null) Modifier.clickable(role = Role.Button, onClick = press) else Modifier).padding(if (inside) 16.dp else 24.dp), Arrangement.spacedBy(12.dp)) { OnCard(ground != Color.White) { content() } }
+    Column(modifier.fillMaxWidth().then(if (inside) Modifier else Modifier.lift(shape)).clip(shape).background(ground).then(if (thick) Modifier.border(2.dp, edge, shape) else Modifier).then(if (press != null) Modifier.clickable(role = Role.Button, onClick = press) else Modifier).padding(if (inside) 16.dp else 20.dp), Arrangement.spacedBy(12.dp)) { OnCard(ground != Color.White) { content() } }
 }
 @Composable fun Panel(back: Color = Color.Unspecified, press: (() -> Unit)? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) { val ground = back.takeOrElse { well }
     Column(modifier.fillMaxWidth().clip(CARD).background(ground).then(if (press != null) Modifier.clickable(role = Role.Button, onClick = press) else Modifier).padding(16.dp), Arrangement.spacedBy(8.dp)) { OnCard(ground != Color.White) { content() } } }
 
-/** Set for the first row of a list, whose icon wears green and lime. */
+/** Set where an icon or a face should stand out. */
 val LocalFirst = compositionLocalOf { false }
-/** An icon in a circle. */
-@Composable fun Tile(icon: String, lit: Boolean = false) { val on = lit || LocalFirst.current; Box(Modifier.size(42.dp).background(if (on) C.brand else well, CircleShape), Alignment.Center) { Icon(icon, 21.dp, if (on) C.sun else C.brand) } }
+/** An icon on a small square: mint, emerald when `lit`, red for a warning. */
+@Composable fun Tile(icon: String, lit: Boolean = false, red: Boolean = false) { val on = lit || LocalFirst.current; val wall = LocalWall.current
+    Box(Modifier.size(44.dp).background(if (red) C.badTile else if (wall) Color.White.copy(alpha = .14f) else if (on) C.brand else C.mint, RoundedCornerShape(14.dp)), Alignment.Center) { Icon(icon, 21.dp, if (red) C.bad else if (on || wall) Color.White else C.brand) } }
 
-/** Rows, each on its own warm card. A row that opens something is one button. */
+/** Rows, each on its own ground. A row that opens something is one button. On a phone the rows of a page are white cards of their own. */
 @Composable
 fun <X> Rows(list: List<X>, item: @Composable (X) -> Unit) {
     if (list.isEmpty()) return
-    val inside = LocalOnCard.current; val back = if (inside) well else C.floor
-    Column(if (inside) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clip(ROUND).background(Color.White).padding(24.dp), Arrangement.spacedBy(8.dp)) { OnCard(back == C.floor) { list.forEachIndexed { i, x -> CompositionLocalProvider(LocalFirst provides (i == 0)) { Box(Modifier.fillMaxWidth().clip(CARD).background(back)) { item(x) } } } } }
+    val inside = LocalOnCard.current; val loose = !inside && !wideScreen; val back = if (loose) Color.White else if (inside) well else C.floor
+    Column(if (inside || loose) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().lift().clip(ROUND).background(Color.White).padding(16.dp), Arrangement.spacedBy(8.dp)) { OnCard(back == C.floor) { list.forEach { x -> Box(Modifier.fillMaxWidth().then(if (loose) Modifier.lift(CARD) else Modifier).clip(CARD).background(back)) { item(x) } } } }
 }
 @Composable
 fun Item(press: (() -> Unit)? = null, label: String? = null, dim: Boolean = false, on: Boolean = true, content: @Composable RowScope.() -> Unit) =
@@ -264,3 +266,16 @@ class Reading(val label: String, val value: String, val bad: Boolean = false, va
 class ReadingList { val all = mutableListOf<Reading>(); fun add(label: String, value: String, bad: Boolean = false, under: String? = null) { all += Reading(label, value, bad, under) } }
 @Composable
 fun Reads(fill: ReadingList.() -> Unit) = Tiles(ReadingList().apply(fill).all, 130.dp, 10) { r -> Column(Modifier.background(if (r.bad) C.badSoft else well, CARD).padding(horizontal = 16.dp, vertical = 12.dp).semantics(true) {}) { Small(r.label); T(r.value, size = 20.sp, w = 6, color = if (r.bad) C.bad else C.ink); r.under?.let { Small(it) } } }
+
+/** One figure at the head of a page: what it counts, the number, and a note under it. `lit` is the first one to look at. */
+class Stat(val label: String, val value: String, val icon: String, val note: String? = null, val tone: Tone = Tone.Plain, val lit: Boolean = false)
+@Composable
+fun Stats(vararg list: Stat?) = Tiles(list.filterNotNull(), if (LocalRoom.current >= 1000.dp) 210.dp else if (LocalRoom.current >= 700.dp) 300.dp else if (LocalRoom.current >= 450.dp) 225.dp else 140.dp, 12, fill = true) { x ->
+    val red = x.tone == Tone.Bad || x.tone == Tone.Warn
+    Column((if (x.lit) Modifier.emerald() else Modifier.lift().clip(ROUND).background(Color.White)).heightIn(min = 118.dp).padding(16.dp).semantics(true) {}, Arrangement.SpaceBetween) {
+        CompositionLocalProvider(LocalContentColor provides if (x.lit) Color.White else C.ink, LocalWall provides x.lit) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Small(x.label, Modifier.weight(1f), w = 5); Box(Modifier.size(34.dp).background(if (x.lit) Color.White.copy(alpha = .14f) else if (red) C.badTile else C.mint, RoundedCornerShape(11.dp)), Alignment.Center) { Icon(x.icon, 18.dp, if (x.lit) Color.White else if (red) C.bad else C.brand) } }
+            Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(4.dp)) { T(x.value, size = 25.sp, w = 8); x.note?.let { if (x.tone == Tone.Plain) Small(it) else Tag(it, x.tone) } }
+        }
+    }
+}

@@ -20,12 +20,13 @@ import java.util.Locale
 /** The patient's own record: medicines, readings, notes, tests and papers to print. */
 @Composable
 fun Care(part: String? = null) {
-    val app = LocalApp.current; val tabs = @Composable { Segments(app.t("care"), listOf("now" to app.t("nowCare"), "life" to app.t("sinceBirth")), if (part == "life") "life" else "now") { app.go("care", it.takeIf { x -> x == "life" }) } }
-    if (part == "life") return Page(app.t("lifeTitle"), narrow = true, kick = app.t("nowAndBirth"), sub = app.hat?.name) { tabs(); Life(app.pid) }
+    val app = LocalApp.current; val tabs = @Composable { Segments(app.t("records"), listOf("now" to app.t("nowCare"), "life" to app.t("sinceBirth")), if (part == "life") "life" else "now") { app.go("care", it.takeIf { x -> x == "life" }) } }
+    if (part == "life") return Page(app.t("records"), narrow = true, sub = app.hat?.name) { tabs(); Life(app.pid) }
     val got = load("care", app.ofPatient)
-    Page(app.t("care"), kick = app.t("nowAndBirth"), sub = join(app.hat?.name, got.row?.get("blood")), aside = { Btn(app.t("shareRecord"), icon = "lock") { app.go("care", "life") } }) { tabs(); Show(got) { x ->
+    Page(app.t("records"), sub = app.hat?.name, aside = { Btn(app.t("shareRecord"), icon = "lock") { app.go("care", "life") } }) { tabs(); Show(got) { x ->
         val now = x.row("current"); val visits = (listOfNotNull(now) + x.rows("visits").filter { it.id != now?.id }).take(8); val v = x.rows("vitals").firstOrNull(); val allergies = x.texts("allergies")
-        if (allergies.isNotEmpty()) Notice("Allergic to ${allergies.joinToString(", ")}. Every doctor and nurse here can see this")
+        Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(12.dp)) { Column(Modifier.weight(1f).fillMaxHeight().emerald(FACT).padding(16.dp)) { OnWall { Small(app.t("bloodGroup")); T(x["blood"] ?: "–", size = S.head, w = 8) } }
+            Row(Modifier.weight(1.6f).fillMaxHeight().lift(FACT).clip(FACT).background(Color.White).padding(16.dp).semantics(true) {}, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Grow { Small(app.t("allergies")); T(if (allergies.isEmpty()) app.t("noneKnown") else allergies.joinToString(", "), w = 6) }; Tile(if (allergies.isEmpty()) "check" else "alert", red = allergies.isNotEmpty()) } }
         Section(app.t("testsTitle")) { val list = x.rows("reports"); var all by remember { mutableStateOf(false) }; if (list.isEmpty()) Muted(app.t("noReports")); Tiles(if (all) list else list.take(6), 300.dp) { TestCard(it, it.n("at") > Clock.now - 86_400_000) }; if (list.size > 6 && !all) Btn("${app.t("earlier")}, ${list.size - 6}", Look.Quiet) { all = true } }
         Columns({
             Section(app.t("medicines")) { val list = x.rows("medicines"); if (list.isEmpty()) Muted("No medicines right now"); Rows(list) { m -> val i = m.row("details")!!; Item { Tile("pill"); Grow { T(m.s("name"), w = 6); Muted(times(i) + (if (i["food"] == "before") ", before food" else if (i["food"] == "after") ", after food" else "") + ", ${i["days"]} days" + if (i.yes("outside")) ". Buy from any pharmacy" else "") }; m.num("next")?.let { Tag(clockTime(it), icon = "clock") } } } }
@@ -39,3 +40,4 @@ fun Care(part: String? = null) {
 }
 /** The hours of a medicine, the way people say them. */
 fun times(d: Row) = d.texts("times").joinToString(", ") { clockTime(java.time.OffsetDateTime.parse("2026-01-01T$it:00+05:30").toInstant().toEpochMilli()) }
+private val FACT = androidx.compose.foundation.shape.RoundedCornerShape(20.dp)

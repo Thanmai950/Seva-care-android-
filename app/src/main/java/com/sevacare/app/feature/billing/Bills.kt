@@ -26,7 +26,8 @@ fun Bills(id: String?) {
     fun final(v: Row) = v.rows("waiting").any { it["key"] == "final_bill" }
     if (id != null) return BillView(id, { app.go("bills") }, desk = got.rows.find { it.id == id }?.let(::final) ?: false)
     fun rank(v: Row) = if (v.rows("waiting").any { it["holder"] == "billing" }) 0 else if (v.yes("ended")) 3 else if (v.yes("locked")) 1 else 2
-    Page("Left to collect", deep = true, big = if (got.data != null) short(got.rows.sumOf { it.n("due").coerceAtLeast(0) }) else null, sub = "${got.rows.size} open bills") { ShowList(got) { all ->
+    Page("Bills", sub = app.info?.s("hospital")) { ShowList(got) { all -> val yours = all.count { rank(it) == 0 }
+        Stats(Stat("Left to collect", short(all.sumOf { it.n("due").coerceAtLeast(0) }), "wallet", lit = true), Stat("Open bills", "${all.count { !it.yes("ended") }}", "bill"), Stat("For you now", "$yours", "tasks", if (yours > 0) "At the top of the list" else "Nothing waiting", if (yours > 0) Tone.Bad else Tone.Good), Stat("Advances held", short(all.sumOf { (-it.n("due")).coerceAtLeast(0) }), "check"))
         if (all.size > 6) Search(q, { q = it }, "Find a bill", "Name, bed or hospital number"); if (all.isEmpty()) Empty("No open bills")
         val list = all.filter { val p = it.row("patient"); matches(q, p?.get("name"), p?.get("uhid"), it.row("bed")?.get("number")) }.sortedBy(::rank)
         Rows(list) { v -> val p = v.row("patient")!!; val due = v.n("due")

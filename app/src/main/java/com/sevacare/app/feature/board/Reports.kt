@@ -23,8 +23,8 @@ fun Reports() {
         Pick("Period", listOf("month" to "This month", "last" to "Last month", "year" to "This financial year"), period) { period = it }
         Show(all) { x -> val t = x.row("totals")!!; val b = x.row("before")!!; val got = t.n("fromPatients") + t.n("fromInsurers"); fun both(k: String) = change(t.n(k), b.n(k))
             Muted("${dayName(x.n("from"))} to ${dayName(x.n("to") - 1)}. Totals only, with no patient names." + if (b.n("billed") == 0L && b.n("outpatients") == 0L) " There is nothing recorded for $was to compare with." else "")
-            Facts(Fact("Billed", short(t.n("billed")), both("billed")), Fact("Money received", short(got), "${short(t.n("fromInsurers"))} of it from insurers"), Fact("Spent", short(t.n("spent")), both("spent")), Fact("Received less spent", short(got - t.n("spent")), "Only what is recorded in this app", got < t.n("spent")))
-            Facts(Fact("Outpatients", t.s("outpatients"), both("outpatients")), Fact("Admitted", t.s("admitted"), both("admitted")), Fact("Went home", t.s("wentHome")), Fact("Average stay", t["stayDays"]?.let { "$it days" } ?: "No data yet"))
+            Stats(Stat("Billed", short(t.n("billed")), "bill", both("billed"), lit = true), Stat("Money received", short(got), "wallet", "${short(t.n("fromInsurers"))} of it from insurers"), Stat("Spent", short(t.n("spent")), "box", both("spent")), Stat("Received less spent", short(got - t.n("spent")), "chart", "Only what is recorded in this app", if (got < t.n("spent")) Tone.Bad else Tone.Plain))
+            Stats(Stat("Outpatients", t.s("outpatients"), "doctor", both("outpatients")), Stat("Admitted", t.s("admitted"), "bed", both("admitted")), Stat("Went home", t.s("wentHome"), "door"), Stat("Average stay", t["stayDays"]?.let { "$it days" } ?: "No data yet", "clock"))
             Columns({
                 Section("What was billed") { Bars(x.rows("billedBy"), "Nothing billed yet") }
                 Section("Doctors") { val list = x.rows("doctors"); if (list.isEmpty()) Muted("No visits yet"); Rows(list) { d -> Item { Grow { T(d.s("name"), w = 5); Small(d.s("dept")) }; Muted("${d["opd"]} seen, ${d["ipd"]} admitted") } } }

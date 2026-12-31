@@ -9,6 +9,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
 import kotlinx.coroutines.launch
@@ -39,12 +40,11 @@ fun SignIn(way: String, change: (String) -> Unit, door: String, scroll: ScrollSt
     /** Fills in a sample person's number with the sample code or password. */
     fun use(p: Row) { picking = false; phone = tidy(p.s("phone")); d.error = null; if (way == "password") password = PASSWORD else { sent = false; ask { code = CODE } }; scope.launch { scroll.animateScrollTo(0) } }
     @Composable fun form() {
-        if (wideScreen) T("Sign in", size = S.title, heading = true)
-        Segments("How to sign in", listOf("code" to "Mobile OTP", "password" to "Password", "record" to "Record code"), way) { change(it); d.error = null }
-        Row(Modifier.fillMaxWidth().selectableGroup().semantics { contentDescription = "The app’s language" }, Arrangement.spacedBy(8.dp)) { LANGS.forEach { (k, name) -> val on = k == app.lang; Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(PILL).background(if (on) C.brand else well).clickable(role = Role.RadioButton) { app.changeLang(k) }.semantics { selected = on }, Alignment.Center) { T(name, size = S.small, w = 5, color = if (on) Color.White else C.ink, align = TextAlign.Center) } } }
+        Column { T("Sign in to SevaCare", size = 25.sp, heading = true); Muted("Appointments, reports, bills and the work of the day") }
+        Segments("How to sign in", listOf("code" to "Mobile OTP", "password" to "Password", "record" to "Record code"), way, pale = true) { change(it); d.error = null }
         if (way == "record") { Muted("For a doctor at any hospital. The patient makes a code in their app, chooses how long it works and sees that you opened it."); Field("Code from the patient", key, { key = it }, keys = Keys.Capitals, max = 13); Field("Your name and hospital", who, { who = it }, "The patient will see this", max = 80) }
         else {
-            Box { Field("Mobile number", phone, { phone = it; if (sent) { sent = false; code = "" } }, keys = Keys.Phone, max = 14, prefix = "+91", fill = ContentType.PhoneNumberNational); if (way == "code" && sent) Box(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 13.dp)) { Tag("OTP sent", Tone.Lime) } }
+            Box { Field("Mobile number", phone, { phone = it; if (sent) { sent = false; code = "" } }, keys = Keys.Phone, max = 14, prefix = "+91", fill = ContentType.PhoneNumberNational); if (way == "code" && sent) Box(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 13.dp)) { Tag("OTP sent", Tone.Good) } }
             if (way == "password") Field("Password", password, { password = it }, if (demo) "Sample hospital: $PASSWORD" else "No password yet? Sign in with an OTP, then set one in your account", max = 100, fill = ContentType.Password, secret = true)
             else if (sent) CodeField("6-digit OTP sent to $phone", code, if (demo) "Sample hospital: the OTP is always $CODE" else "It can take a minute to arrive") { code = it }
             else Small(if (demo) "New here? Type your own number to join as a patient. The OTP is always $CODE" else "We will send a 6-digit OTP. A new number becomes a new patient.")
@@ -52,7 +52,7 @@ fun SignIn(way: String, change: (String) -> Unit, door: String, scroll: ScrollSt
         Problem(d); Btn(if (way == "record") "Open the record" else if (way == "code" && !sent) "Send OTP" else "Verify & Enter", icon = if (way == "record") "lock" else null, busy = d.busy != null, on = if (way == "record") key.isNotBlank() && who.isNotBlank() else phone.isNotBlank(), full = true) { enter() }
         if (way == "code" && sent) Btn("Use another number", Look.Quiet) { sent = false; code = ""; d.error = null }
     }
-    if (LocalOnCard.current) Stack { form() } else Card { form() }
+    if (wideScreen) Card { form() } else Stack { form() }
     if (demo && way != "record") { Btn("Choose a sample login", Look.Line, "family", full = true) { picking = true }; if (picking) Sheet("Sample logins", { picking = false }) { SamplePeople(phone, door, d.busy == null, ::use) } }
 }
 /** Only at the sample hospital: everyone who can sign in, with their numbers. */
@@ -66,7 +66,7 @@ private fun SamplePeople(phone: String, door: String, on: Boolean, use: (Row) ->
         Small("Press a person to fill in their number, then press Verify & Enter. All of them are invented.")
         ShowList(got) { all -> Stack(16) { GROUPS.sortedBy { it.first != door }.forEach { (_, name, kinds) -> Stack(8) { Small(name, Modifier.semantics { heading() })
             Rows(all.filter { kind(it) in kinds }.sortedWith(compareBy({ kinds.indexOf(kind(it)) }, { it.s("phone") }))) { p -> val h = hat(p); val number = tidy(p.s("phone")); val chosen = number == phone
-                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (chosen) Color.White else C.ink, LocalWall provides chosen, LocalFirst provides chosen) { Box(Modifier.background(if (chosen) C.brand else Color.Transparent).semantics { selected = chosen }) { Item({ use(p) }, on = on) { Face(p.s("name"), lime = chosen); Grow { T(p.s("name"), w = 6); Small(when (h["type"]) { "staff" -> ROLE_NAME[h["role"]] ?: ""; "patient" -> "Patient"; else -> "${h["relation"]} of ${h["name"]}" }) }; T(number, size = S.small, w = 5) } } }
+                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (chosen) Color.White else C.ink, LocalWall provides chosen, LocalFirst provides chosen) { Box(Modifier.background(if (chosen) C.brand else Color.Transparent).semantics { selected = chosen }) { Item({ use(p) }, on = on) { Face(p.s("name")); Grow { T(p.s("name"), w = 6); Small(when (h["type"]) { "staff" -> ROLE_NAME[h["role"]] ?: ""; "patient" -> "Patient"; else -> "${h["relation"]} of ${h["name"]}" }) }; T(number, size = S.small, w = 5) } } }
             } } } } }
         if (app.canStartEmpty) Panel { Across(top = true) { Tile("setup"); Grow(4) { T("Setting up your own hospital?", w = 6); Small("Start with an empty one and follow the setup, as an administrator would.") } }; Btn("Set up a new hospital", Look.Line) { app.launch { app.startEmpty() } } }
     }

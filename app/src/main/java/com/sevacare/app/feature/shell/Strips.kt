@@ -18,7 +18,7 @@ import com.sevacare.app.shared.STAFF_GUIDE
 private val WORK = mapOf("vitals.add" to "Readings", "note.add" to "Note", "dose.give" to "Dose given", "task.done" to "Task done")
 
 @Composable
-private fun Strip(tone: Tone, icon: String, content: @Composable RowScope.() -> Unit) = CompositionLocalProvider(LocalPale provides true, LocalWall provides false, androidx.compose.material3.LocalContentColor provides tone.fore) { Row(Modifier.fillMaxWidth().clip(if (wideScreen) androidx.compose.ui.graphics.RectangleShape else CARD).background(tone.back).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(icon, 20.dp, tone.fore); content() } }
+private fun Strip(tone: Tone, icon: String, content: @Composable RowScope.() -> Unit) = CompositionLocalProvider(LocalPale provides true, LocalWall provides false, androidx.compose.material3.LocalContentColor provides tone.fore) { Row(Modifier.fillMaxWidth().padding(top = 12.dp).clip(PILL).background(tone.back).padding(start = 16.dp, end = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(icon, 20.dp, tone.fore); content() } }
 
 /** Says plainly when the screen is old, and what is still waiting to be sent. */
 @Composable
@@ -43,10 +43,7 @@ fun Guide(close: () -> Unit) {
     val app = LocalApp.current; val h = app.hat ?: return
     val lines = when { !h.isStaff -> listOf("g1", "g2", "g3").map { app.t(it) }; h.role == "support" -> listOf("gs1", "gs2", "gs3").map { app.t(it) }; else -> STAFF_GUIDE[h.role] ?: emptyList() }
     Sheet(app.t("howItWorks"), close) {
-        Column { lines.forEachIndexed { i, x -> val last = i == lines.lastIndex; Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.width(28.dp).fillMaxHeight(), Alignment.TopCenter) { if (!last) Box(Modifier.width(8.dp).fillMaxHeight().background(C.sun)); Box(Modifier.size(28.dp).clip(CircleShape).background(if (last) C.brand else C.sun), Alignment.Center) { Small("${i + 1}", color = if (last) Color.White else C.brand, w = 6) } }
-            T(x, Modifier.weight(1f).padding(top = 2.dp, bottom = 24.dp))
-        } } }
+        Rows(lines.withIndex().toList()) { (i, x) -> Item { Box(Modifier.size(34.dp).background(C.mint, CircleShape), Alignment.Center) { T("${i + 1}", w = 6, color = C.brand) }; T(x, Modifier.weight(1f)) } }
         Btn(app.t("gotIt"), full = true, press = close)
     }
 }

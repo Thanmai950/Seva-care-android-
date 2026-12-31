@@ -3,6 +3,7 @@ package com.sevacare.app.feature.desk
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -20,10 +21,11 @@ fun Beds() {
     val got = load("beds"); val all = got.rows
     val dirt = all.count { it["status"] == "cleaning" }
     Page("Beds in use", big = if (got.data != null) "${all.count { it["status"] == "occupied" }}/${all.size}" else null, sub = "$dirt ${if (dirt == 1) "bed" else "beds"} being cleaned", side = if (got.data != null) "${all.count { it["status"] == "free" }}" to "free now" else null) { ShowList(got) { list ->
-        Stack(24) { list.map { it.s("ward") }.distinct().forEach { ward -> Section(ward) { Tiles(list.filter { it["ward"] == ward }, 140.dp) { b ->
-            val s = b["status"]; val (fore, back) = when (s) { "free" -> C.good to Color.White; "cleaning" -> C.warn to C.warnSoft; else -> C.ink2 to Color.White }
-            Column(Modifier.heightIn(min = 104.dp).clip(CARD).background(if (s == "free") C.goodSoft else if (s == "cleaning") back else C.floor).padding(12.dp).semantics(true) {}, Arrangement.SpaceBetween) { CompositionLocalProvider(LocalPale provides true) { Across { Lead(b.s("number"), Modifier.weight(1f)); if (s == "occupied") Face(b.s("patient"), 36.dp) else Icon(if (s == "free") "check" else "clean", 20.dp, fore) }; Small(if (s == "occupied") b.s("patient") + (if (b.yes("leaving")) ", going home" else "") else if (s == "free") "Free" else "Cleaning", color = fore, w = 5) } }
-        } } } }
+        Row(Modifier.clearAndSetSemantics {}, Arrangement.spacedBy(16.dp)) { listOf("In use" to C.brand, "Free" to C.mint, "Cleaning" to C.badTile).forEach { (name, c) -> Beside(6) { Box(Modifier.size(14.dp).background(c, CircleShape)); Small(name, w = 6) } } }
+        val wards = list.map { it.s("ward") }.distinct(); val ward = @Composable { name: String -> Section(name) { Tiles(list.filter { it["ward"] == name }, 132.dp, 10) { b ->
+            val s = b["status"]; val (fore, back) = when (s) { "free" -> C.brandDark to C.mint; "cleaning" -> C.bad to C.badTile; else -> Color.White to C.brand }
+            Column(Modifier.heightIn(min = 92.dp).clip(CARD).background(back).padding(horizontal = 14.dp, vertical = 12.dp).semantics(true) {}, Arrangement.SpaceBetween) { Across { T(b.s("number"), Modifier.weight(1f), S.lead, 6, fore); Icon(if (s == "cleaning") "clean" else "bed", 20.dp, fore) }; Small(if (s == "occupied") b.s("patient") + (if (b.yes("leaving")) ", going home" else "") else if (s == "free") "Free" else "Cleaning", color = fore, w = 5) } } } }
+        if (LocalRoom.current >= 1000.dp) Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) { for (half in 0..1) Column(Modifier.weight(1f), Arrangement.spacedBy(20.dp)) { wards.filterIndexed { i, _ -> i % 2 == half }.forEach { ward(it) } } } else Stack(16) { wards.forEach { ward(it) } }
     } }
 }
 /** Free beds only. `first` puts some kinds of room at the top. */

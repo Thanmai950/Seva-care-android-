@@ -38,13 +38,13 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
     val status = when (b["insurerStatus"]) { "estimate" -> app.t("estimate") to Tone.Warn; "confirmed" -> app.t("confirmed") to Tone.Good; "rejected" -> app.t("rejectedByInsurer") to Tone.Bad; else -> null }
     fun pay(s: Row?) { share = s; open = "pay" }
     val head = if (!x.row("access")!!.yes("family")) patient.s("name") else if (due < 0) "The hospital owes you" else app.t(if (mine != null) "yourShare" else "toPay")
-    Page(head, back, deep = true, big = rupees(mine?.n("amount") ?: kotlin.math.abs(due)), sub = if (policy != null) app.t("coversLine", "x" to rupees(b.n("total")), "y" to rupees(b.n("insurer"))) else "${app.t("total")} ${rupees(b.n("total"))}", aside = if (b.rows("lines").isNotEmpty()) ({ PaperButton(visitId, "bill", app.t("printBill")) }) else null) { Columns({
+    Page(head, back, deep = true, big = rupees(mine?.n("amount") ?: kotlin.math.abs(due)), sub = if (policy != null) app.t("coversLine", "x" to rupees(b.n("total")), "y" to rupees(b.n("insurer"))) else "${app.t("total")} ${rupees(b.n("total"))}", hero = if (canPay && desk == null) ({ Btn(if (mine != null) app.t("payNow", "x" to rupees(mine.n("amount"))) else if (locked) app.t("payNow", "x" to rupees(due)) else "Pay an advance", full = true) { pay(mine) } }) else null, aside = if (b.rows("lines").isNotEmpty()) ({ PaperButton(visitId, "bill", app.t("printBill")) }) else null) { Columns({
         Card {
             Ends { Column { Muted(app.t("total")); T(rupees(b.n("total")), size = S.head, w = 6) }; status?.let { Tag(it.first, it.second) } }
             if (policy != null) SplitBar(b.n("insurer"), b.n("you"))
             Stack(4) { Amount(app.t("paidSoFar"), rupees(b.n("paid"))); Across { T(if (due < 0) "The hospital owes you" else app.t("toPay"), Modifier.weight(1f), S.lead, 6); T(rupees(kotlin.math.abs(due)), size = S.title, w = 6) } }
-            mine?.let { m -> Notice(Tone.Warn, "family") { T("Your share is ${rupees(m.n("amount"))}"); if (canPay) Btn(app.t("payNow", "x" to rupees(m.n("amount"))), Look.Line) { pay(m) } } }
-            Wrap(12) { if (canPay) { Btn(if (mine != null) "Pay all ${rupees(due)}" else if (locked) app.t("payNow", "x" to rupees(due)) else "Pay an advance", if (mine != null) Look.Plain else Look.Main, full = mine == null) { pay(null) }; Btn(app.t("split"), Look.Plain, "family") { open = "split" } }; if (ipd && !locked) Btn(app.t("compareRooms"), Look.Plain, "bed") { open = "rooms" } }
+            mine?.let { m -> Notice(Tone.Warn, "family") { T("Your share is ${rupees(m.n("amount"))}") } }
+            Wrap(12) { if (canPay) { if (mine != null) Btn("Pay all ${rupees(due)}", Look.Plain) { pay(null) }; Btn(app.t("split"), Look.Line, "family") { open = "split" } }; if (ipd && !locked) Btn(app.t("compareRooms"), Look.Plain, "bed") { open = "rooms" } }
             if (ipd && !locked) Small("The final bill opens after the doctor says it is time to go home. Until then you can pay an advance.")
         }
         if (desk != null) BillDesk(x, visitId, desk)

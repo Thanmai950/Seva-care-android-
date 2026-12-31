@@ -19,7 +19,7 @@ val SEXES = listOf("female" to "Female", "male" to "Male", "other" to "Other")
 @Composable
 fun Register() {
     val app = LocalApp.current; val d = doer(); var name by typing(); var dob by typing(); var sex by remember { mutableStateOf<String?>(null) }
-    Page("Tell us who you are", narrow = true, kick = app.info?.s("hospital")) {
+    Page("Tell us who you are", narrow = true, sub = app.info?.s("hospital")) {
         Muted("This creates your patient record, so you can book a doctor. If a family member is the patient, ask them to add your number instead.")
         Card { Field("Full name", name, { name = it }); DateField("Date of birth", dob, { dob = it }, max = today(), typed = true); Pick("Sex", SEXES, sex) { sex = it }
         Problem(d); Btn("Create my record", on = name.isNotBlank() && dob.isNotEmpty() && sex != null, busy = d.busy != null, full = true) { d.run("patient.registerSelf", obj("name" to name, "dob" to dob, "sex" to sex), "Record created") { app.launch { app.loadMe(); app.goFirst() } } } }
