@@ -95,7 +95,7 @@ class JourneyTest {
     } }
     @Test fun `an ambulance for tomorrow, a caller at the desk, and a new vehicle`() { People(rule).run {
         enter("Divya"); app.launch { app.go("emergency") }; pressLike("Book for later"); settle(); snap("j-later"); fillLast("Address and landmark", "52, 9th Main"); press("Book the ambulance"); sees("Request sent"); gone("Book the ambulance"); sees("52, 9th Main"); snap("j-later-booked")
-        enter("Kavya"); tab("ambulance"); press("Book for a caller"); fill("Phone of the caller", "9876512345"); fill("Address and landmark", "Bus stand, platform 4"); press("Accident or bleeding"); snap("j-caller"); press("Add as an emergency"); sees("Name not known, accident or bleeding"); pressLike("Cancel the trip of Name not known"); fill("Reason", "Went by car"); press("Cancel this trip"); gone("Name not known, accident or bleeding")
+        enter("Kavya"); tab("ambulance"); sees("allergic to penicillin"); press("Book for a caller"); fill("Phone of the caller", "9876512345"); fill("Address and landmark", "Bus stand, platform 4"); press("Accident or bleeding"); snap("j-caller"); press("Add as an emergency"); sees("Name not known, accident or bleeding"); pressLike("Cancel the trip of Name not known"); fill("Reason", "Went by car"); press("Cancel this trip"); gone("Name not known, accident or bleeding")
         enter("Imran"); tab("setup"); pressLike("Ambulances"); settle(); snap("j-fleet"); press("Add an ambulance"); fill("Number on the plate", "KA 05 ZZ 1000"); press("Save"); sees("KA 05 ZZ 1000"); outside(); pressLike("Emergency help"); sees("Call 108"); snap("j-sos-out"); settle(); sees("Hospitals near you")
     } }
 }
