@@ -17,7 +17,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val brand = getColor(R.color.brand)
-        enableEdgeToEdge(SystemBarStyle.dark(brand), SystemBarStyle.light(-1, brand))
+        // The page itself paints the ground behind the clock, in Root.
+        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.light(-1, brand))
         if (savedInstanceState == null) follow(intent)
         setContent { CompositionLocalProvider(LocalApp provides app.session, LocalPush provides app.push) { Root() } }
     }
