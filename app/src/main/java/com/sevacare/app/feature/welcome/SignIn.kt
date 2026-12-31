@@ -59,7 +59,7 @@ fun SignIn(way: String, change: (String) -> Unit, door: String, scroll: ScrollSt
 @Composable
 fun SwitchPerson(close: () -> Unit) {
     val app = LocalApp.current; var busy by remember { mutableStateOf(false) }
-    Sheet("Switch person", close) { SamplePeople(!busy, inside = true) { p -> if (p.id == app.me?.id) close() else { busy = true; app.launch { app.swap(p.id, p.s("name")) } } } }
+    Sheet("Switch person", close) { SamplePeople(!busy, inside = true) { p -> if (p.id == app.me?.id) close() else { busy = true; app.launch { runCatching { app.swap(p.id, p.s("name")) }.onFailure { app.say(it.message ?: "Something went wrong. Try again") }; busy = false } } } }
 }
 /** Only at the sample hospital: everyone who can sign in, with their numbers. */
 @Composable

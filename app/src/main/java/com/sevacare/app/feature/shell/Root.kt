@@ -33,7 +33,8 @@ fun Root() {
                     !app.ready -> Box(Modifier.fillMaxSize().background(C.brand), Alignment.Center) { OnWall { Logo(72.dp) } }
                     app.server.isEmpty() -> ChooseHospital()
                     app.me == null -> Welcome()
-                    else -> Shell()
+                    // Another person gets a new screen, even when the change takes less than one frame.
+                    else -> key(app.token) { Shell() }
                 }
                 app.toast?.let { Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().imePadding().padding(start = 16.dp, end = 16.dp, bottom = 96.dp).clip(PILL).background(C.ink).padding(horizontal = 16.dp, vertical = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }) { T(it, color = Color.White) } }
             }

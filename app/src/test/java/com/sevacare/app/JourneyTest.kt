@@ -1,5 +1,6 @@
 package com.sevacare.app
 
+import com.sevacare.app.core.*
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import org.junit.*
@@ -79,6 +80,7 @@ class JourneyTest {
     } }
     @Test fun `showing it to a hospital - switch person inside`() { People(rule).run {
         val a = enter("Lakshmi"); val app = a.first; pressLike("Your account"); pressLike("Switch person"); settle(); snap("j-switch"); pressLike("Dr Meera Nair"); sees("You are now Dr Meera Nair"); settle(); snap("j-switched"); assertEquals("doctor", app.role)
+        pressLike("Your account"); pressLike("Switch person"); settle(); val before = app.token; rule.mainClock.autoAdvance = false; app.launch { val who = app.call("demo.people").rows().first { it.s("name") == "Raghunath Pai" }; app.swap(who.id, who.s("name")) }; until { app.token != before && app.role == "chairman" && app.ready }; rule.mainClock.autoAdvance = true; settle(); gone("Switch person"); sees("Beds in use")
     } }
     @Test fun `booking a doctor on a phone, and the code a desk scans`() { People(rule).run {
         enter("Asha"); snap("j-home"); pressLike("Book a doctor"); snap("j-book"); pressLike("Dr Vikram"); settle(); snap("j-book-day"); fill("What is the problem? (optional)", "Fever since Monday"); press("Get a token"); sees("Token"); snap("j-booked"); press("See my token")
