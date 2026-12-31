@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
 import com.sevacare.app.feature.life.Life
+import com.sevacare.app.feature.tests.TestCard
 import com.sevacare.app.feature.insurance.Papers
 import java.util.Locale
 
@@ -25,6 +26,7 @@ fun Care(part: String? = null) {
     Page(app.t("care"), kick = app.t("nowAndBirth"), sub = join(app.hat?.name, got.row?.get("blood")), aside = { Btn(app.t("shareRecord"), icon = "lock") { app.go("care", "life") } }) { tabs(); Show(got) { x ->
         val now = x.row("current"); val visits = (listOfNotNull(now) + x.rows("visits").filter { it.id != now?.id }).take(8); val v = x.rows("vitals").firstOrNull(); val allergies = x.texts("allergies")
         if (allergies.isNotEmpty()) Notice("Allergic to ${allergies.joinToString(", ")}. Every doctor and nurse here can see this")
+        Section(app.t("testsTitle")) { val list = x.rows("reports"); var all by remember { mutableStateOf(false) }; if (list.isEmpty()) Muted(app.t("noReports")); Tiles(if (all) list else list.take(6), 300.dp) { TestCard(it, it.n("at") > Clock.now - 86_400_000) }; if (list.size > 6 && !all) Btn("${app.t("earlier")}, ${list.size - 6}", Look.Quiet) { all = true } }
         Columns({
             Section(app.t("medicines")) { val list = x.rows("medicines"); if (list.isEmpty()) Muted("No medicines right now"); Rows(list) { m -> val i = m.row("details")!!; Item { Tile("pill"); Grow { T(m.s("name"), w = 6); Muted(times(i) + (if (i["food"] == "before") ", before food" else if (i["food"] == "after") ", after food" else "") + ", ${i["days"]} days" + if (i.yes("outside")) ". Buy from any pharmacy" else "") }; m.num("next")?.let { Tag(clockTime(it), icon = "clock") } } } }
             if (v != null) Section("Latest readings") { Reads { v["sys"]?.let { add("Blood pressure", "$it/${v["dia"]}") }; v["pulse"]?.let { add("Pulse", it) }; v["spo2"]?.let { add("Oxygen", "$it%") }; v.dec("temp")?.let { add("Temperature", "%.1f °C".format(Locale.ENGLISH, it)) } }; Small(dayTime(v.n("created_at"))) }
@@ -32,10 +34,6 @@ fun Care(part: String? = null) {
         }, {
             if (visits.isNotEmpty()) Section(app.t("myPapers")) { Rows(visits) { a -> val day = dateLabel(a.s("date")); Ends(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { T(day, w = 5); Wrap { PaperButton(a.id, "doctor", app.t("doctorPaper"), Look.Quiet, "${app.t("doctorPaper")}, $day"); PaperButton(a.id, "reports", app.t("testPaper"), Look.Quiet, "${app.t("testPaper")}, $day") } } } }
             x.rows("notes").takeIf { it.isNotEmpty() }?.let { Section(app.t("fromDoctor")) { it.forEach { n -> Panel { T(n.s("text")); Small("${n["by"]}, ${dayTime(n.n("at"))}") } } } }
-            Section(app.t("tests")) { val list = x.rows("reports"); if (list.isEmpty()) Muted("No tests yet"); Rows(list) { r -> Stack(8, Modifier.padding(16.dp)) {
-                Across { T(r.s("name"), Modifier.weight(1f), w = 6); if (r.yes("outside")) Tag("Get this done outside") else if (r["status"] == "done") { if (r.yes("flagged")) Tag("Outside usual range", Tone.Warn, "alert") else Tag("Ready", Tone.Good) } else Tag(if (r["status"] == "open") "Ordered" else "In the lab", icon = "clock") }
-                r["plain"]?.let { T(it) }; r["result"]?.let { Small(it) }; Small(dayName(r.n("at")), color = C.ink3)
-            } } }
         })
     } }
 }

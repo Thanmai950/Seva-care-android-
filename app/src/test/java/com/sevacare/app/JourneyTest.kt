@@ -30,7 +30,7 @@ class JourneyTest {
         press("Test"); pressLike("Blood sugar"); snap("j-order"); press("Place order"); gone("Place order"); press("Finish visit"); fill("What was found", "Sugar is a little high"); snap("j-finish"); press("Finish"); sees("Visit finished"); press("Prescription"); sees("Print or save as PDF"); press("Close")
         pressLike("T01 Faisal Khan"); sees("Allergic to nsaid"); snap("j-chart"); press("Medicine"); pressLike("Ibuprofen"); press("Place order"); sees("patient is allergic to nsaid"); snap("j-allergy"); press("Close"); doctor.first.pause()
         enter("Ravi"); press("Given out: Metformin 500 mg for Prakash Iyer"); sees("Added to the bill")
-        enter("Anita"); press("Sample taken for Blood sugar, fasting, Prakash Iyer"); press("Enter result for Blood sugar, fasting, Prakash Iyer"); fill("Result", "142 mg/dL (70 to 100)"); press("Send result"); sees("Result sent")
+        enter("Anita"); press("Sample taken: Blood sugar, fasting for Prakash Iyer"); sees("Write this on the tube"); press("Done"); press("Enter values: Blood sugar, fasting for Prakash Iyer"); fill("Fasting sugar, mg/dL", "142"); sees("High"); press("Send report"); sees("Sent to the doctor")
         enter("Joseph"); pressLike("Prakash Iyer"); press("Take payment"); snap("j-take"); press("Payment received"); sees("Payment recorded")
     } }
     @Test fun `the front desk on a phone - new patient, emergency, a moved booking`() { People(rule).run {
@@ -64,5 +64,17 @@ class JourneyTest {
         press("Share with a hospital"); fill("Which hospital or doctor?", "Dr Rao, City Clinic"); snap("j-share"); press("Get a code"); settle(); snap("j-code")
         val code = texts().first { Regex("[A-Z0-9]{5}-[A-Z0-9]{5}").matches(it) }; press("Got it"); press("Close")
         pressLike("Your account"); press("Sign out"); pressLike("About Rekha"); press("Open a record with a code"); fill("Code from the patient", code); fill("Your name and hospital", "Dr Rao, City Clinic"); press("Open the record"); sees("Shared by the patient"); snap("j-opened")
+    } }
+    @Test fun `a blood report - sample, a dangerous value is stopped, the patient reads it`() { People(rule).run {
+        enter("Anita"); snap("j-lab"); pressLike("Sample taken: Kidney function"); snap("j-label"); press("Done"); pressLike("In the lab"); pressLike("Enter values: Kidney function"); fill("Creatinine, mg/dL", "1.9"); fill("Potassium, mEq/L", "6.6"); fill("Sodium, mEq/L", "138"); snap("j-values")
+        press("Send report"); sees("This is a dangerous value"); snap("j-danger"); press("It is correct, send it now"); sees("Sent to the doctor"); tab("ranges"); pressLike("Complete blood count"); snap("j-ranges"); press("Close")
+        enter("Suresh"); tab("care"); snap("j-tests"); press("Open report, Complete blood count"); sees("Haemoglobin"); snap("j-report"); press("Print or save report"); sees("Back to the report"); press("Close")
+        pressLike("Open report, Ultrasound"); settle(); snap("j-scan-report"); press("Ultrasound, abdomen, open picture 1"); settle(); snap("j-viewer"); press("Larger"); press("Close picture")
+    } }
+    @Test fun `an X-ray - time, pictures, the radiologist signs, the doctor reads`() { People(rule).run {
+        enter("Salim"); snap("j-scans"); pressLike("Give a time: Chest X-ray"); snap("j-plan"); press("Save the time"); sees("The patient can see it"); pressLike("Start: Chest X-ray for Gopal"); if (canPress("No")) { press("No"); snap("j-safety"); press("Start") }; sees("Send to radiologist"); snap("j-work"); press("Close")
+        enter("Dr Kiran"); tab("results"); snap("j-to-sign"); pressLike("Read and sign"); settle(); snap("j-sign"); fill("What the scan shows", "The lungs are clear. The heart is of usual size."); fill("Conclusion", "Normal chest X-ray"); press("Sign the report"); sees("Signed")
+        enter("Dr Meera"); tab("results"); snap("j-results"); pressLike("Open report: Chest X-ray for Rukmini"); settle(); snap("j-read"); press("I have read it"); sees("Marked as read")
+        enter("Lakshmi"); tab("samples"); snap("j-samples")
     } }
 }

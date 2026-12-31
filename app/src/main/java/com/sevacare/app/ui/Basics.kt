@@ -167,7 +167,7 @@ fun Loading(error: String? = null) {
 @Composable fun Show(l: Loaded, content: @Composable (Row) -> Unit) { val d = l.row; if (d != null) content(d) else Loading(l.error) }
 @Composable fun ShowList(l: Loaded, content: @Composable (List<Row>) -> Unit) { if (l.data != null) content(l.rows) else Loading(l.error) }
 
-private val DEPT = mapOf("doctor" to "doctor", "nurse" to "care", "lab" to "lab", "pharmacy" to "pill", "billing" to "bill", "insurance" to "shield", "insurer" to "shield", "support" to "help", "family" to "family", "reception" to "staff", "admin" to "setup", "chairman" to "chart", "board" to "vote")
+private val DEPT = mapOf("doctor" to "doctor", "nurse" to "care", "lab" to "lab", "imaging" to "scan", "pharmacy" to "pill", "billing" to "bill", "insurance" to "shield", "insurer" to "shield", "support" to "help", "family" to "family", "reception" to "staff", "admin" to "setup", "chairman" to "chart", "board" to "vote")
 /** A department's own small icon. */
 @Composable fun Dot(who: String?) = Box(Modifier.size(22.dp).background(C.deep, CircleShape).clearAndSetSemantics {}, Alignment.Center) { Icon(DEPT[who] ?: "staff", 13.dp, C.brand) }
 /** How long something has waited, and whether that is too long. */

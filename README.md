@@ -37,8 +37,15 @@ Everyone in the sample hospital is invented. Sign in with a number below and the
 | Doctor, heart | Dr Vikram Shetty | 90000 00018 |
 | Board member | Zubeda Merchant | 90000 00019 |
 | Board member | Thomas Kurian | 90000 00020 |
+| X-ray and scan room | Salim Pasha | 90000 00021 |
+| Radiologist, signs X-ray and scan reports | Dr Kiran Joshi | 90000 00022 |
+| Pathologist, signs blood reports | Dr Leela Thomas | 90000 00023 |
 
 Any other number signs in as a new patient.
+
+## Blood reports, X-rays and scans
+
+A doctor orders a test. The lab or the ward takes the sample and types the values, and high, low and dangerous ones are marked while typing. The scan room gives a time, asks the safety questions and adds the pictures. A pathologist or radiologist signs the report, the doctor who asked is told at once when a value is dangerous, and the patient follows each step on the phone and reads the report in plain words. The full flow is described in the backend's README. The ranges are starting values for adults: each lab confirms its own under **Test ranges**.
 
 ## A health record since birth
 

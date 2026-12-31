@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
+import com.sevacare.app.feature.tests.TestCard
 import com.sevacare.app.feature.insurance.AskCard
 
 /** The first screen for patients and attenders: what happens now, the way home, and anything that needs them. */
@@ -23,6 +24,7 @@ fun Home() {
         Columns({
             visit?.row("doctor")?.let { who -> Card { Across { Face(who.s("name"), lit = true); Grow { T(who.s("name"), w = 6); Small(join(who["dept"], visit["place"])) }; if (visit["status"] == "booked") Tag("${app.t("token")} ${visit["token"]}", Tone.Good) } } }
             if (claim?.get("ask") != null && pay) AskCard(app.pid, claim.s("ask"), claim.texts("askKinds"))
+            x.rows("tests").takeIf { it.isNotEmpty() }?.let { list -> Section(app.t("testsTitle")) { list.forEach { TestCard(it, true) } } }
             if (meds.isNotEmpty()) Section(app.t("todayMeds")) { Rows(meds) { m -> Item { Tile("pill"); Grow { T(m.s("name"), w = 5); Small(times(m.row("details")!!)) }; m.num("next")?.let { Tag(clockTime(it), icon = "clock") } } } }
             x.rows("upcoming").takeIf { it.isNotEmpty() }?.let { list -> Section(app.t("upcoming")) { Rows(list) { u -> Ends(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { Column { T(u.row("doctor")?.s("name") ?: "", w = 6); Small("${dateLabel(u.s("date"))}. ${app.t("token")} ${u["token"]}") }
                 Beside { Btn(app.t("changeDay"), Look.Quiet) { move = u }; Sure(app.t("cancel"), app.t("cancel") + "?", Look.Quiet, busy = d.busy != null) { d.run("visit.cancel", obj("visitId" to u.id), "Booking cancelled") } } } }; Problem(d) } }

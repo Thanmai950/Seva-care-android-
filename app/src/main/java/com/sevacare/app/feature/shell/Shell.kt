@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalConfiguration
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
 import androidx.activity.compose.BackHandler
@@ -31,6 +32,7 @@ import com.sevacare.app.feature.money.*
 import com.sevacare.app.feature.orders.*
 import com.sevacare.app.feature.patient.*
 import com.sevacare.app.feature.setup.*
+import com.sevacare.app.feature.tests.*
 import com.sevacare.app.feature.theatre.*
 import com.sevacare.app.feature.work.*
 import com.sevacare.app.feature.welcome.Password
@@ -42,7 +44,7 @@ private fun Screen(at: Route) = when (at.key) {
     "home" -> Home(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
     "tasks" -> Tasks(); "work" -> MyWork(); "patients" -> Patients(at.id); "beds" -> Beds(); "theatre" -> Theatre()
     "desk" -> FrontDesk(); "bookings" -> Bookings(); "bills" -> Bills(at.id); "claims" -> Claims(at.id); "insurers" -> Insurers()
-    "orders" -> Orders(); "stock" -> Stock(); "blood" -> BloodBank(); "today" -> Overview(); "reports" -> Reports(); "votes" -> Votes()
+    "orders" -> if (LocalApp.current.role == "pharmacy") Orders() else TestRoom(); "results" -> Results(); "samples" -> Samples(); "ranges" -> Ranges(); "stock" -> Stock(); "blood" -> BloodBank(); "today" -> Overview(); "reports" -> Reports(); "votes" -> Votes()
     "approvals" -> Approvals(); "salaries" -> Salaries(); "spending" -> Spending(); "staff" -> Staff(); "rota" -> Rota(); "activity" -> Activity(); "setup" -> Setup(at.id)
     else -> Register()
 }
@@ -89,22 +91,24 @@ private fun TopRow(open: (Open) -> Unit) = Across(gap = 8) {
 /** The menu of a phone: a green pill that floats over the page, with the open tab in lime. */
 @Composable
 private fun Bar(tabs: List<Tab>, at: String, modifier: Modifier, more: () -> Unit) {
-    val app = LocalApp.current; val bar = if (tabs.size > 5) tabs.take(4) else tabs; val rest = tabs.drop(bar.size)
-    Row(modifier.widthIn(max = 480.dp).fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 12.dp).shadow(10.dp, RoundedCornerShape(32.dp)).background(C.brand, RoundedCornerShape(32.dp)).padding(5.dp), Arrangement.spacedBy(2.dp)) {
+    val app = LocalApp.current; val bar = if (tabs.size > 5) tabs.take(4) else tabs; val rest = tabs.drop(bar.size); val tight = LocalConfiguration.current.screenWidthDp <= 400
+    Row(modifier.widthIn(max = 480.dp).fillMaxWidth().navigationBarsPadding().padding(start = if (tight) 8.dp else 16.dp, end = if (tight) 8.dp else 16.dp, bottom = 12.dp).shadow(10.dp, RoundedCornerShape(32.dp)).background(C.brand, RoundedCornerShape(32.dp)).padding(5.dp), Arrangement.spacedBy(2.dp)) {
         @Composable fun one(label: String, icon: String, on: Boolean, press: () -> Unit) = Column(Modifier.weight(1f).heightIn(min = 50.dp).clip(PILL).background(if (on) C.sun else Color.Transparent).clickable(role = Role.Tab, onClick = press).semantics { selected = on }, Arrangement.spacedBy(1.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Icon(icon, 19.dp, if (on) C.brand else C.onBrand); T(label, size = S.small * .92f, w = 5, color = if (on) C.brand else C.onBrand, align = TextAlign.Center, lines = 1)
+            Icon(icon, 19.dp, if (on) C.brand else C.onBrand); T(label, size = S.small * if (tight) .74f else .92f, w = 5, color = if (on) C.brand else C.onBrand, align = TextAlign.Center, lines = 1)
         }
         bar.forEach { x -> one(x.label, x.icon, x.key == at) { app.go(x.key) } }
         if (rest.isNotEmpty()) one(app.t("more"), "more", rest.any { it.key == at }, more)
     }
 }
 @Composable
-private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) = Column(Modifier.width(256.dp).fillMaxHeight().background(C.brand).navigationBarsPadding().padding(20.dp), Arrangement.spacedBy(20.dp)) {
-    val app = LocalApp.current
+private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) {
+    // A phone on its side is not tall enough to keep the account in place, so there the whole menu moves.
+    val low = LocalConfiguration.current.screenHeightDp < 600; val app = LocalApp.current; val move = rememberScrollState()
+    Column(Modifier.width(256.dp).fillMaxHeight().background(C.brand).navigationBarsPadding().then(if (low) Modifier.verticalScroll(move) else Modifier).padding(horizontal = 20.dp, vertical = if (low) 12.dp else 20.dp), Arrangement.spacedBy(if (low) 10.dp else 20.dp)) {
     CompositionLocalProvider(LocalContentColor provides Color.White, LocalWall provides true) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) { Logo(); Column(Modifier.weight(1f)) { T(app.info?.s("hospital") ?: "", size = S.lead, w = 6, lines = 2); app.hat?.let { Small(hatName(it), lines = 1) } } }
         @Composable fun line(icon: String, label: String, on: Boolean = false, low: Boolean = false, a11y: String? = null, count: String = "", press: () -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = if (low) 42.dp else 48.dp).clip(PILL).background(if (on) C.sun else Color.Transparent).clickable(role = if (low) Role.Button else Role.Tab, onClick = press).semantics { if (!low) selected = on; a11y?.let { contentDescription = it } }.padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { val fore = if (on) C.brand else if (low) Color.White else C.onBrand; Icon(icon, 19.dp, fore); T(label, Modifier.weight(1f), 14.sp, 5, fore, lines = 1); if (count.isNotEmpty()) Tag(count, Tone.Warn) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(2.dp)) {
+        Column(if (low) Modifier else Modifier.weight(1f).verticalScroll(move), Arrangement.spacedBy(2.dp)) {
             (if (tabs.size > 7) GROUPS.map { g -> g to tabs.filter { it.group == g } }.filter { it.second.isNotEmpty() } else listOf("" to tabs)).forEach { (name, list) ->
                 if (name.isNotEmpty()) Small(name, Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp))
                 list.forEach { x -> line(x.icon, x.label, x.key == at) { app.go(x.key) } }
@@ -115,7 +119,7 @@ private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) = Column(Mod
             line("user", app.me?.s("name") ?: "", low = true, a11y = "Your account, ${app.me?.s("name")}") { open(Open.Menu) }
             line("lock", if (app.me?.yes("password") == true) "Change password" else "Set a password", low = true) { open(Open.Password) }
             if (app.hat != null) line("question", app.t("howItWorks"), low = true) { open(Open.Guide) } }
-    }
+    } }
 }
 @Composable
 private fun Account(close: () -> Unit, password: () -> Unit, guide: () -> Unit) {

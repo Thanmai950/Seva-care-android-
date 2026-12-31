@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -27,9 +28,9 @@ import com.sevacare.app.core.*
 /** A panel for one job. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Sheet(heading: String, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
-    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = 560.dp, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
-        CompositionLocalProvider(LocalRoom provides 520.dp, LocalFirst provides false, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
+fun Sheet(heading: String, close: () -> Unit, wide: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
+    ModalBottomSheet(close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetMaxWidth = if (wide) 1000.dp else 560.dp, shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), containerColor = Color.White, contentColor = C.ink, dragHandle = null) {
+        CompositionLocalProvider(LocalRoom provides (minOf(LocalConfiguration.current.screenWidthDp, if (wide) 1000 else 560) - 40).dp, LocalFirst provides false, LocalOnCard provides true, LocalWall provides false, LocalPale provides false, LocalContentColor provides C.ink) {
             Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) { T(heading, Modifier.weight(1f), S.lead, 6, heading = true); IconBtn("close", "Close", press = close) }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp), Arrangement.spacedBy(16.dp), content = content)
         }

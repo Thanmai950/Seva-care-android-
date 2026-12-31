@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
+import com.sevacare.app.feature.tests.ReportSheet
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -25,7 +26,7 @@ private val SETS = listOf("everything" to emptyList(), "visitsWord" to listOf("v
 /** A life in order, newest first, with the hospital named on every line. */
 @Composable
 fun Timeline(items: List<Row>, edit: Boolean = false, photo: (String) -> Unit = {}, remove: (String) -> Unit = {}) {
-    val app = LocalApp.current; var set by typing("everything")
+    val app = LocalApp.current; var set by typing("everything"); var report by remember { mutableStateOf<Row?>(null) }; report?.let { ReportSheet(it.id, it.s("title")) { report = null } }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) { SETS.filter { (_, k) -> k.isEmpty() || items.any { it["kind"] in k } }.forEach { (k, _) -> Chip(app.t(k), k == set, true, Role.RadioButton) { set = k } } }
     val kinds = SETS.first { it.first == set }.second; val list = items.filter { kinds.isEmpty() || it["kind"] in kinds }
     if (list.isEmpty()) Empty(app.t("noRecords"), "file")
@@ -37,8 +38,9 @@ fun Timeline(items: List<Row>, edit: Boolean = false, photo: (String) -> Unit = 
                 Column(Modifier.weight(1f).padding(bottom = 14.dp).background(well, CARD).padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(3.dp)) {
                     T(name, w = 6); x["detail"]?.let { T(it) }; Small(join(app.t("k_${x["kind"]}"), fullDate(x.s("day")), x["doctor"]))
                     Beside(6) { Icon("home", 14.dp, if (here) C.brandDark else C.ink2); Small(x.s("place"), color = if (here) C.brandDark else C.ink2, w = 5) }
-                    if (x.yes("flagged")) Tag("Outside usual range", Tone.Warn, "alert")
+                    if (x.yes("flagged")) Tag(app.t(if (x.yes("scan")) "scanTag" else "outsideTag"), Tone.Warn, "alert")
                     if (x["sentBy"] != null) Tag(app.t("sentBy"), Tone.Good, "check")
+                    if (edit && here && x["kind"] == "test") Btn(app.t("openReport"), Look.Quiet, "file", a11y = "${app.t("openReport")}, $name") { report = x }
                     if (x["photoId"] != null || (edit && !here)) Wrap { x["photoId"]?.let { p -> Btn("View", Look.Quiet, "camera", a11y = "View $name") { photo(p) } }; if (edit && !here) Sure("Remove", "Yes, remove it", Look.Quiet, a11y = "Remove $name") { remove(x.id) } }
                 }
             }

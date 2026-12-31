@@ -28,18 +28,20 @@ fun NoteForm(visitId: String, done: () -> Unit) {
     Field("Note", text, { text = it }, many = true, max = 2000); Toggle("Show to the family", shared, "Write it in plain words. They will see it on their home screen") { shared = it }
     Send(d, if (shared) "Save and share" else "Save for staff", text.isNotBlank()) { d.run("note.add", obj("visitId" to visitId, "text" to text, "shared" to shared), "Note saved") { done() } }
 }
+private val PREP = mapOf("fasting" to "Nothing to eat for 8 to 12 hours before", "full_bladder" to "A full bladder is needed", "no_metal" to "Jewellery and metal come off before")
 /** Finds a medicine or a test, then asks only for what that kind needs. An allergy stops the order until the doctor decides. */
 @Composable
 fun OrderForm(visitId: String, medicine: Boolean, done: () -> Unit) {
-    val app = LocalApp.current; val got = load("catalog"); val d = doer(); var q by typing(); var item by remember { mutableStateOf<Row?>(null) }; var at by remember { mutableStateOf(listOf("08:00", "20:00")) }; var days by typing("5"); var dose by typing("1"); var food by typing("after"); var allergy by remember { mutableStateOf<List<String>?>(null) }; var reason by typing()
+    val app = LocalApp.current; val got = load("catalog"); val d = doer(); var q by typing(); var item by remember { mutableStateOf<Row?>(null) }; var at by remember { mutableStateOf(listOf("08:00", "20:00")) }; var days by typing("5"); var dose by typing("1"); var food by typing("after"); var allergy by remember { mutableStateOf<List<String>?>(null) }; var reason by typing(); var urgent by remember { mutableStateOf(false) }; var why by typing()
     ShowList(got) { all -> val i = item; Stack {
         if (i == null) { Search(q, { q = it }); val list = all.filter { (if (medicine) it["category"] == "medicine" else it["category"] in listOf("lab", "scan")) && matches(q, it["label"]) }; if (list.isEmpty()) Muted("Nothing matches"); Rows(list) { x -> Item({ item = x }) { T(x.s("label"), Modifier.weight(1f), w = 5); if (medicine && app.has("pharmacy")) { val n = x.n("stock"); Small(if (n > 0) "$n in stock" else "Out of stock", color = if (n > 0) C.ink2 else C.bad) } } } }
         else {
             Across { T(i.s("label"), Modifier.weight(1f), S.lead, 6); Btn("Change", Look.Quiet) { item = null; allergy = null } }
             if (medicine) { Checks("When", listOf("08:00" to "Morning", "14:00" to "Afternoon", "20:00" to "Night", "22:00" to "Bedtime"), at) { at = it }; Across(top = true) { Field("Units each time", dose, { dose = it }, keys = Keys.Decimal, max = 5, modifier = Modifier.weight(1f)); Field("Days", days, { days = it }, keys = Keys.Number, max = 3, modifier = Modifier.weight(1f)) }; Pick("Food", listOf("before" to "Before", "after" to "After", "any" to "Any time"), food) { food = it } }
+            if (!medicine) { PREP[i["prep"]]?.let { Notice("$it. The patient sees this on the phone", Tone.Plain, "clock") }; Field("What are you looking for? (optional)", why, { why = it }, "The lab and the radiologist read this", max = 200); Toggle("Urgent", urgent, "Goes to the top of their list") { urgent = it } }
             allergy?.let { Notice("This patient is allergic to ${it.joinToString(", ")}. Choose another medicine, or write why it is still needed"); Field("Reason to go ahead", reason, { reason = it }) }
             Send(d, if (allergy != null) "Order despite allergy" else "Place order", (!medicine || at.isNotEmpty()) && (allergy == null || reason.trim().length > 2), if (allergy != null) Look.Danger else Look.Main) {
-                val more: Array<Pair<String, Any?>> = if (medicine) arrayOf("times" to at.sorted(), "days" to (days.toIntOrNull() ?: 0), "dose" to dose, "food" to food) else emptyArray()
+                val more: Array<Pair<String, Any?>> = if (medicine) arrayOf("times" to at.sorted(), "days" to (days.toIntOrNull() ?: 0), "dose" to dose, "food" to food) else arrayOf("urgent" to urgent, "reason" to why.trim().ifEmpty { null })
                 d.run("order.add", some("visitId" to visitId, "code" to i.id, *more, "allergyReason" to reason.takeIf { allergy != null })) { val a = it.row()?.texts("allergy") ?: emptyList(); if (a.isNotEmpty()) allergy = a else done() }
             }
         }

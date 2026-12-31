@@ -12,6 +12,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
+import com.sevacare.app.feature.tests.ReportSheet
 import com.sevacare.app.feature.life.Life
 import com.sevacare.app.feature.billing.AddCharge
 import com.sevacare.app.feature.blood.*
@@ -96,7 +97,8 @@ private fun Doses(x: Row, sent: List<String?>, doc: Boolean, d: Doer) {
 @Composable
 private fun OrderRow(o: Row, canStop: Boolean, d: Doer) = Stack(8, Modifier.padding(16.dp)) {
     val i = o.row("details") ?: Row(NOTHING); val medicine = o["kind"] == "medicine"; val status = o["status"]; val bad = o.yes("flagged"); val outside = i.yes("outside")
-    Across { Tile(if (medicine) "pill" else "lab"); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) "Outside range" else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> "In the lab"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
+    Across { Tile(if (medicine) "pill" else if (o["kind"] == "scan") "scan" else "lab"); T(o.s("name"), Modifier.weight(1f), w = 5, struck = status == "cancelled"); Tag(if (bad) (if (o["kind"] == "scan") "Not normal" else "Outside range") else if (outside && status == "done") "To get outside" else when (status) { "open" -> "Ordered"; "taken" -> if (o["kind"] == "scan") "Scan started" else "In the lab"; "check" -> "To be signed"; "done" -> if (medicine) "Given out" else "Result in"; else -> "Stopped" }, if (bad) Tone.Bad else if (status == "done") Tone.Good else Tone.Plain, if (bad) "alert" else null) }
     if (medicine) Small("${i["dose"]} at ${i.texts("times").joinToString(", ")} for ${i["days"]} days" + (if (outside) ". Bought from any pharmacy" else "") + (i["allergyReason"]?.let { ". Given despite allergy: $it" } ?: "")); o["result"]?.let { T(it) }
+    var open by remember { mutableStateOf(false) }; if (!medicine && !outside && (status == "done" || status == "check")) Btn("Open report", Look.Plain, "file", a11y = "Open report: ${o["name"]}") { open = true }; if (open) ReportSheet(o.id, o.s("name")) { open = false }
     if (canStop && (status == "open" || (status == "done" && outside))) Sure("Stop this order", "Yes, stop ${o["name"]}", Look.Quiet, busy = d.busy == o.id, a11y = "Stop this order: ${o["name"]}") { d.run("order.cancel", obj("id" to o.id), "Stopped", o.id) }
 }
