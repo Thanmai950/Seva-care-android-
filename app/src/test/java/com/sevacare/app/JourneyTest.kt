@@ -19,7 +19,9 @@ class JourneyTest {
     @Test fun `a stay ends - insurer, family, payment, gate, cleaning`() { val at = People(rule); at.run {
         val arun = enter("Arun"); assertFalse(canPress("Records"))
         val divya = enter("Divya"); sees("Waiting for: Insurance company"); press("Remind them"); sees("Reminder sent")
-        val neha = enter("Neha"); pressLike("Suresh Kumar"); fill("Approved amount", "68000"); fill("Approval number", "FA-2207"); snap("j-claim"); press("Record approval"); sees("Final approval received, ₹68,000")
+        val neha = enter("Neha"); pressLike("Suresh Kumar"); sees("Waiting for the company’s answer"); snap("j-claim")
+        enter("Farida"); sees("Sample only"); pressLike("Suresh Kumar"); fill("Approved amount", "68000"); fill("Why is it lower?", "Room rent above the policy limit"); snap("j-company"); press("Approve ₹68,000"); sees("Final approval received, ₹68,000")
+        show(neha); sees("Final approval received, ₹68,000")
         show(divya); sees("Your turn: pay the bill"); snap("j-turn"); press("Home"); press("Bill"); sees("Confirmed by the insurer"); snap("j-bill"); press("Split with family"); press("Suresh Kumar"); snap("j-split"); press("Send shares"); sees("Your share is")
         for (who in listOf(divya, arun)) { show(who); if (who == arun) { press("Home"); press("Bill") }; sees("Your share is"); pressLike("Pay ₹"); sees("Pay your share"); snap("j-pay"); last(texts().last { it.startsWith("Pay ₹") }); press("Complete practice payment"); sees("Receipt R") }
         show(divya); press("Home"); sees("Ready to go home"); snap("j-gate"); val gate = texts().first { Regex("\\d \\d \\d \\d").matches(it) }.replace(" ", "")
@@ -46,8 +48,18 @@ class JourneyTest {
         pressLike("Your account"); snap("j-account"); press("Larger text"); press("How this works"); snap("j-guide"); press("Got it"); snap("j-large"); pressLike("Your account"); press("Sign out"); sees("Sign in to SevaCare")
     } }
     @Test fun `board work - approve, vote, reports, salaries`() { People(rule).run {
-        val admin = enter("Imran"); tab("salaries"); pressLike("Lakshmi Prasad"); fill("Unpaid days", "2"); fill("Add", "1500"); snap("j-salary"); press("Save"); sees("2 days unpaid"); press("Send to the chairman"); pressLike("Yes, ₹"); sees("Waiting for the chairman")
+        val admin = enter("Imran"); tab("salaries"); pressLike("Lakshmi Prasad"); fill("Unpaid days", "2"); fill("Add", "1500"); sees("Provident fund (PF)"); settle(); snap("j-salary"); press("Save"); sees("2 days unpaid"); press("Salary rules"); sees("accountant to confirm"); settle(); snap("j-rules"); last("Save"); gone("accountant to confirm"); sees("To pay on top of salaries"); snap("j-salaries"); press("Send to the chairman"); pressLike("Yes, ₹"); sees("Waiting for the chairman")
         val chair = enter("Raghunath"); tab("approvals"); sees("₹1,85,000"); press("Approve ₹1,85,000"); sees("Approved"); snap("j-approvals"); tab("votes"); pressLike("For: Buy"); sees("Vote recorded"); snap("j-votes"); tab("reports"); sees("Money received"); admin.first.pause(); chair.first.pause()
+    } }
+    @Test fun `insurance - a question, more money, a short payment and the rest`() { People(rule).run {
+        val neha = enter("Neha"); sees("Money to collect"); pressLike("Harish Patil"); fill("Amount asked for", "60000"); press("Send claim"); sees("Waiting for the company’s answer")
+        val mohit = enter("Mohit"); pressLike("Harish Patil"); press("Ask a question"); fill("Your question", "How large is the stone?"); press("Send question"); sees("Waiting for the hospital to answer")
+        show(neha); sees("How large is the stone?"); fill("Reply", "9 mm"); press("Send reply"); gone("The insurer asks")
+        show(mohit); sees("The hospital replied"); press("Approve ₹60,000"); sees("First approval given")
+        show(neha); press("Treatment costs more"); fill("New total", "70000"); fill("Why it costs more", "A stent is needed"); snap("j-more"); press("Ask for more"); sees("More asked for, ₹70,000")
+        val farida = enter("Farida"); tab("payouts"); press("Pay less: Latha Rao"); fill("Amount you allow", "5000"); fill("Why is it lower?", "Nursing charge above the agreed rate"); snap("j-pay-less"); press("Pay ₹4,500"); sees("Paid less than approved"); snap("j-payouts")
+        show(neha); tab("claims"); pressLike("Latha Rao"); sees("is still missing"); press("Remind the insurer"); sees("Reminder about the money"); snap("j-short")
+        show(farida); press("Pay the rest: Latha Rao"); sees("Paid in the last 30 days"); show(neha); sees("Insurer paid the rest"); farida.first.pause(); mohit.first.pause(); neha.first.pause()
     } }
     @Test fun `blood, theatre and the rota`() { People(rule).run {
         enter("Anita"); tab("blood"); sees("Requests, 1"); press("Give blood to Rukmini Bai"); press("B+"); settle(); snap("j-blood"); press("Close")

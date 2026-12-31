@@ -29,7 +29,7 @@ class TourTest {
         }
         assertEquals("", faults.joinToString("\n"))
     }
-    private val everyone = arrayOf("Divya", "Suresh", "Asha", "Arun", "Lakshmi", "Manju", "Dr Arjun", "Dr Kiran", "Dr Leela", "Kavya", "Joseph", "Neha", "Ravi", "Anita", "Salim", "Imran", "Raghunath", "Sudha", "Basava", "Yogesh")
+    private val everyone = arrayOf("Divya", "Suresh", "Asha", "Arun", "Lakshmi", "Manju", "Dr Arjun", "Dr Kiran", "Dr Leela", "Kavya", "Joseph", "Neha", "Ravi", "Anita", "Salim", "Imran", "Raghunath", "Sudha", "Basava", "Yogesh", "Farida", "Mohit")
     @Test fun `phones`() = tour("phone", *everyone)
     @Test @Config(qualifiers = "en-rIN-w360dp-h640dp-port-mdpi") fun `small phones`() = tour("small", *everyone)
     @Test @Config(qualifiers = "en-rIN-w840dp-h390dp-land-mdpi") fun `phones on their side`() = tour("side", "Suresh", "Lakshmi", "Dr Arjun", "Anita", "Salim", "Imran")
