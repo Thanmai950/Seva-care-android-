@@ -1,7 +1,7 @@
 package com.sevacare.app.core
 
-data class Hat(val key: String, val type: String, val role: String?, val name: String, val patientId: String?, val relation: String?, val canMedical: Boolean, val canPay: Boolean, val signs: Boolean = false) {
-    constructor(r: Row) : this(r.s("key"), r.s("type"), r["role"], r.s("name"), r["patientId"], r["relation"], r.yes("canMedical"), r.yes("canPay"), r.texts("signs").isNotEmpty())
+data class Hat(val key: String, val type: String, val role: String?, val name: String, val patientId: String?, val relation: String?, val canMedical: Boolean, val canPay: Boolean, val signs: Boolean = false, /** The insurance company this person works for, in the sample. */ val company: String? = null) {
+    constructor(r: Row) : this(r.s("key"), r.s("type"), r["role"], r.s("name"), r["patientId"], r["relation"], r.yes("canMedical"), r.yes("canPay"), r.texts("signs").isNotEmpty(), r["company"])
     val isStaff get() = type == "staff"
 }
 data class Tab(val key: String, val label: String, val icon: String, val group: String)
@@ -11,7 +11,7 @@ val GROUPS = listOf("Hospital", "Money", "People", "You")
 private val TABS = listOf(
     Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("emergency", "t:ambulance", "ambulance", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
     Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("ambulance", "Ambulance", "ambulance", "Hospital"), Tab("trips", "t:trips", "ambulance", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
-    Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"),
+    Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"), Tab("company", "Claims", "shield", "Money"), Tab("payouts", "Payments", "wallet", "Money"),
     Tab("results", "Reports", "file", "Hospital"), Tab("samples", "Samples", "lab", "Hospital"), Tab("ranges", "Test ranges", "setup", "Hospital"),
     Tab("orders", "Medicines", "pill", "Hospital"), Tab("stock", "Stock", "box", "Hospital"), Tab("blood", "Blood bank", "blood", "Hospital"), Tab("today", "Today", "home", "Hospital"), Tab("reports", "Reports", "chart", "Hospital"), Tab("votes", "Votes", "vote", "Hospital"),
     Tab("approvals", "Approvals", "check", "Money"), Tab("salaries", "Salaries", "wallet", "Money"), Tab("spending", "Spending", "price", "Money"), Tab("staff", "Staff", "staff", "People"), Tab("rota", "Rota", "clock", "People"), Tab("activity", "Activity", "log", "People"), Tab("setup", "Setup", "setup", "Hospital"),
@@ -19,7 +19,7 @@ private val TABS = listOf(
 
 private val ROLE = mapOf(
     "doctor" to "patients results theatre tasks ambulance work", "nurse" to "patients samples tasks beds ambulance theatre rota work", "support" to "tasks beds work", "driver" to "trips work",
-    "reception" to "desk ambulance bookings beds bills tasks work", "billing" to "bills tasks work", "insurance" to "claims insurers tasks work",
+    "reception" to "desk ambulance bookings beds bills tasks work", "billing" to "bills tasks work", "insurance" to "claims insurers tasks work", "insurer" to "company payouts",
     "pharmacy" to "orders stock tasks work", "lab" to "orders blood ranges tasks work", "imaging" to "orders tasks work", "board" to "today reports votes",
     "chairman" to "today approvals reports votes staff salaries spending rota activity",
     "admin" to "today setup staff approvals salaries spending reports rota theatre beds ranges activity work",

@@ -21,7 +21,7 @@ import com.sevacare.app.shared.ROLE_NAME
 private const val CODE = "123456"
 private const val PASSWORD = "Seva@123"
 /** The three doors on the first screen, and who uses each one. */
-private val GROUPS = listOf(Triple("patient", "Patients and family", listOf("patient", "attender")), Triple("care", "Doctors, nurses and ward", listOf("doctor", "nurse", "support", "driver")), Triple("desk", "Desks", listOf("reception", "billing", "insurance", "pharmacy", "lab", "imaging")), Triple("desk", "Leading the hospital", listOf("chairman", "board", "admin")))
+private val GROUPS = listOf(Triple("patient", "Patients and family", listOf("patient", "attender")), Triple("care", "Doctors, nurses and ward", listOf("doctor", "nurse", "support", "driver")), Triple("desk", "Desks", listOf("reception", "billing", "insurance", "pharmacy", "lab", "imaging")), Triple("desk", "Leading the hospital", listOf("chairman", "board", "admin")), Triple("desk", "Insurance companies, sample only", listOf("insurer")))
 /** A number the way people write it: 90000 00013. */
 private fun tidy(phone: String) = phone.replace(Regex("^\\+?91(?=\\d{10}$)"), "").replace(Regex("^(\\d{5})(\\d{5})$"), "$1 $2")
 
@@ -80,7 +80,7 @@ private fun SamplePeople(on: Boolean, door: String = "", phone: String = "", ins
         if (!inside) Small("Press a person to fill in their number, then press Verify & Enter. All of them are invented.")
         ShowList(got) { all -> Stack(16) { GROUPS.sortedBy { it.first != door }.forEach { (_, name, kinds) -> Stack(8) { Small(name, Modifier.semantics { heading() })
             Rows(all.filter { kind(it) in kinds }.sortedWith(compareBy({ kinds.indexOf(kind(it)) }, { it.s("phone") }))) { p -> val h = hat(p); val number = tidy(p.s("phone")); val chosen = if (inside) p.id == app.me?.id else number == phone
-                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (chosen) Color.White else C.ink, LocalWall provides chosen, LocalFirst provides chosen) { Box(Modifier.background(if (chosen) C.brand else Color.Transparent).semantics { selected = chosen }) { Item({ use(p) }, on = on) { Face(p.s("name")); Grow { T(p.s("name"), w = 6); Small(when (h["type"]) { "staff" -> ROLE_NAME[h["role"]] ?: ""; "patient" -> "Patient"; else -> "${h["relation"]} of ${h["name"]}" }) }; T(number, size = S.small, w = 5) } } }
+                CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (chosen) Color.White else C.ink, LocalWall provides chosen, LocalFirst provides chosen) { Box(Modifier.background(if (chosen) C.brand else Color.Transparent).semantics { selected = chosen }) { Item({ use(p) }, on = on) { Face(p.s("name")); Grow { T(p.s("name"), w = 6); Small(when (h["type"]) { "staff" -> h["company"] ?: ROLE_NAME[h["role"]] ?: ""; "patient" -> "Patient"; else -> "${h["relation"]} of ${h["name"]}" }) }; T(number, size = S.small, w = 5) } } }
             } } } } }
         if (inside && app.canStartEmpty) Panel { Across(top = true) { Tile("clock"); Grow(4) { T("Showing it to someone new?", w = 6); Small("Everything done here is forgotten, and the sample hospital is as it was at first.") } }; Btn("Start the sample again", Look.Line) { app.launch { app.startAgain() } } }
         if (!inside && app.canStartEmpty) Panel { Across(top = true) { Tile("setup"); Grow(4) { T("Setting up your own hospital?", w = 6); Small("Start with an empty one and follow the setup, as an administrator would.") } }; Btn("Set up a new hospital", Look.Line) { app.launch { app.startEmpty() } } }

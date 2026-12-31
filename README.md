@@ -44,6 +44,10 @@ Everyone in the sample hospital is invented. Sign in with a number below and the
 | Pathologist, signs blood reports | Dr Leela Thomas | 90000 00023 |
 | Ambulance driver, free now | Basava Naik | 90000 00024 |
 | Ambulance driver, out on a trip | Yogesh Kumar | 90000 00025 |
+| Insurance company, sample of Star Health | Farida Contractor | 90000 00026 |
+| Insurance company, sample of HDFC ERGO | Mohit Bansal | 90000 00027 |
+
+The insurance companies carry real names so a demonstration feels familiar. They are not connected and decide nothing here, and no real money moves.
 
 Any other number signs in as a new patient.
 

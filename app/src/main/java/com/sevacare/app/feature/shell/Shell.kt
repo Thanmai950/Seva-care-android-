@@ -47,13 +47,13 @@ import com.sevacare.app.feature.welcome.SwitchPerson
 private fun Screen(at: Route) = when (at.key) {
     "home" -> Home(); "emergency" -> Sos(at.id == "book"); "ambulance" -> Ambulance(); "trips" -> Trips(); "book" -> BookPage(); "profile" -> Profile(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
     "tasks" -> Tasks(); "work" -> MyWork(); "patients" -> Patients(at.id); "beds" -> Beds(); "theatre" -> Theatre()
-    "desk" -> FrontDesk(at.id); "bookings" -> Bookings(); "bills" -> Bills(at.id); "claims" -> Claims(at.id); "insurers" -> Insurers()
+    "desk" -> FrontDesk(at.id); "bookings" -> Bookings(); "bills" -> Bills(at.id); "claims" -> Claims(at.id); "insurers" -> Insurers(); "company" -> Company(at.id); "payouts" -> Payouts()
     "orders" -> if (LocalApp.current.role == "pharmacy") Orders() else TestRoom(); "results" -> Results(); "samples" -> Samples(); "ranges" -> Ranges(); "stock" -> Stock(); "blood" -> BloodBank(); "today" -> Overview(); "reports" -> Reports(); "votes" -> Votes()
     "approvals" -> Approvals(); "salaries" -> Salaries(); "spending" -> Spending(); "staff" -> Staff(); "rota" -> Rota(); "activity" -> Activity(); "setup" -> Setup(at.id)
     else -> Register()
 }
 private enum class Open { Menu, More, Guide, Notices, Password }
-fun hatName(h: Hat) = when (h.type) { "staff" -> ROLE_NAME[h.role] ?: ""; "patient" -> "My own care"; else -> "Attender for ${h.name}" }
+fun hatName(h: Hat) = when (h.type) { "staff" -> h.company ?: ROLE_NAME[h.role] ?: ""; "patient" -> "My own care"; else -> "Attender for ${h.name}" }
 
 /** The frame around every screen: a menu on the side on big screens, along the bottom on phones. */
 @OptIn(ExperimentalLayoutApi::class)
