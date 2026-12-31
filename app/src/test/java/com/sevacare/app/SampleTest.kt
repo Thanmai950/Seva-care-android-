@@ -1,7 +1,7 @@
 package com.sevacare.app
 
 import com.sevacare.app.core.*
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
@@ -26,4 +26,11 @@ class SampleTest {
     @Test fun `starts as an empty hospital`() = runBlocking { val me = hospital.send("me", NOTHING, hospital.startEmpty()).row()!!; assertEquals("admin", me.rows("hats").first()["role"]) }
     @Test fun `goes back to how it was at first`() = runBlocking { hospital.startEmpty(); hospital.startAgain(); assertEquals("Rekha Hospital", hospital.send("public.info", NOTHING, null).row()!!["hospital"]) }
     @Test fun `gives its refusals in words`() = runBlocking { try { hospital.send("me.lang", obj("lang" to "xx"), null); fail() } catch (e: ApiError) { assertEquals("invalid", e.code) } }
+    /** The emergency page asks for hospitals, then asks again as soon as it knows the place, while the sample is still starting. */
+    @Test fun `a question that is dropped halfway does not spoil the next one`() = runBlocking {
+        val place = obj("lat" to 12.955, "lng" to 77.612)
+        repeat(4) { hospital.startAgain(); val info = launch(Dispatchers.Default) { hospital.send("public.info", NOTHING, null) }; val first = launch(Dispatchers.Default) { hospital.send("emergency.near", NOTHING, null) }
+            info.join(); first.cancel(); assertEquals(3, hospital.send("emergency.near", place, null).row()!!.rows("hospitals").size) }
+        repeat(100) { val first = launch(Dispatchers.Default) { hospital.send("emergency.near", NOTHING, null) }; java.util.concurrent.locks.LockSupport.parkNanos(it * 30_000L); first.cancel(); hospital.send("emergency.near", place, null) }
+    }
 }
