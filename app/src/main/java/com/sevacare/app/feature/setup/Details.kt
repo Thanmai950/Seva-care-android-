@@ -14,7 +14,7 @@ import com.sevacare.app.core.*
 import com.sevacare.app.ui.*
 
 private class Part(val key: String, val name: String, val note: String)
-private val PARTS = listOf(Part("wards", "Wards and beds", "Admit patients, move beds and plan the way home"), Part("insurance", "Cashless insurance", "Policies, claims and insurer clocks"), Part("pharmacy", "Pharmacy", "Give out medicines and keep stock. When off, doctors still prescribe"), Part("lab", "Lab and scans", "Do tests here. When off, doctors still advise tests"), Part("theatre", "Operation theatre", "Book operations and run the safety checks"), Part("blood", "Blood bank", "Keep blood bags, check that they suit the patient and give them out"))
+private val PARTS = listOf(Part("wards", "Wards and beds", "Admit patients, move beds and plan the way home"), Part("insurance", "Cashless insurance", "Policies, claims and insurer clocks"), Part("pharmacy", "Pharmacy", "Give out medicines and keep stock. When off, doctors still prescribe"), Part("lab", "Lab and scans", "Do tests here. When off, doctors still advise tests"), Part("theatre", "Operation theatre", "Book operations and run the safety checks"), Part("blood", "Blood bank", "Keep blood bags, check that they suit the patient and give them out"), Part("ambulance", "Ambulances", "Answer emergencies, send your own ambulances and take bookings"))
 private val PRESET = mapOf("clinic" to listOf("pharmacy", "lab"), "hospital" to listOf("wards", "insurance", "pharmacy", "lab"), "large" to PARTS.map { it.key })
 private fun lines(x: String) = x.split('\n', ',').map { it.trim() }.filter { it.isNotEmpty() }
 

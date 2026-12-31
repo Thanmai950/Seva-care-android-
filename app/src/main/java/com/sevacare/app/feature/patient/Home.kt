@@ -29,6 +29,7 @@ fun Home() {
     Page { Show(got) { x -> val visit = x.row("visit"); val claim = x.row("claim"); val pay = x.row("access")?.yes("pay") == true; val money = x.row("money"); val owes = pay && (money?.n("due") ?: 0) > 0
         Column(Modifier.padding(start = 4.dp), Arrangement.spacedBy(8.dp)) { T(app.t("namaste", "x" to app.me?.s("name")), size = if (wideScreen) 32.sp else 27.sp, heading = true)
             Box(Modifier.background(C.deep, PILL).padding(horizontal = 12.dp, vertical = 4.dp)) { Small(if (app.hat?.type == "patient") join(x.row("patient")?.get("uhid"), dateLabel(today())) else app.t("careOf", "x" to x.row("patient")?.get("name")), w = 5) } }
+        Row(Modifier.fillMaxWidth().clip(BOX).background(C.badTile).clickable(role = Role.Button) { app.go("emergency") }.heightIn(min = 64.dp).padding(horizontal = 18.dp, vertical = 12.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { Icon("ambulance", 26.dp, C.bad); Grow { T(app.t("sos"), size = S.lead, w = 6, color = C.bad); Small(app.t("sosSub"), color = C.bad) }; Icon("right", 18.dp, C.bad) }
         val book = @Composable { m: Modifier, tall: Boolean -> Tall(m, tall, app.t("bookVisit"), app.t("bookSub")) { app.go("book") } }
         val reports = @Composable { m: Modifier -> Way(m, "lab", app.t("myReports"), app.t("testsTitle")) { app.go("care") } }
         val pills = @Composable { m: Modifier -> Way(m, "pill", app.t("medicines"), if (care == null) "" else if (meds.isNotEmpty()) app.t("medsToday", "x" to meds.size) else app.t("noneNow")) { app.go("care") } }

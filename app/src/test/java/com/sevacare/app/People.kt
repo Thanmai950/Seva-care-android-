@@ -77,6 +77,8 @@ class People(private val rule: Screen) {
     fun has(text: String) = rule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
     fun canPress(name: String) = rule.onAllNodes(pressable and named(name)).fetchSemanticsNodes().isNotEmpty()
     fun fill(label: String, text: String) { val n = find(hasSetTextAction() and named(label)); runCatching { n.performScrollTo() }; n.performTextReplacement(text); rule.waitForIdle() }
+    /** The box in the sheet on top, when the page behind has one with the same name. */
+    fun fillLast(label: String, text: String) { val m = hasSetTextAction() and named(label); find(m); val n = rule.onAllNodes(m).onLast(); runCatching { n.performScrollTo() }; n.performTextReplacement(text); rule.waitForIdle() }
     fun tab(key: String) { rule.runOnUiThread { app.go(key) }; rule.waitForIdle(); check(app.at.key == key) { "$key is not a tab for this person" } }
 
     fun snap(name: String) {

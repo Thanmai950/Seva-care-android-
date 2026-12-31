@@ -26,6 +26,7 @@ private fun stops(d: Row): List<Stop> {
         Stop("prices", "Services and prices", if (services > 0) plural(services, "service") else "Paste your price list from a spreadsheet", services > 0),
         Stop("medicines", "Medicines", if (medicines > 0) plural(medicines, "medicine") else "The list doctors choose from", medicines > 0),
         Stop("staff", "Staff", if (doctors > 0) "${plural(doctors, "doctor")}, ${n["staff"]} people in all" else "Add at least one doctor. Everyone signs in with their own number", doctors > 0),
+        Stop("ambulances", "Ambulances", if (n.n("ambulances") > 0) "${plural(n.n("ambulances"), "ambulance")}. Prices and place" else "Your ambulances, what a trip costs and where you are", n.n("ambulances") > 0).takeIf { "ambulance" in parts },
         Stop("insurers", "Insurers", if (insurers > 0) plural(insurers, "company", "companies") else "Companies you take cashless patients from", insurers > 0).takeIf { "insurance" in parts },
     )
 }
@@ -33,7 +34,7 @@ private fun stops(d: Row): List<Stop> {
 @Composable
 fun Setup(id: String?) {
     val app = LocalApp.current; val got = load("setup.get"); val d = doer(); val back = { app.go("setup") }; val x = got.row ?: return Page("Setup") { Loading(got.error) }
-    when (id) { "details" -> return Details(x, back); "beds" -> return Wards(x, back); "prices" -> return Prices(false, back); "medicines" -> return Prices(true, back); "staff" -> return Staff(back); "insurers" -> return Insurers(back) }
+    when (id) { "details" -> return Details(x, back); "beds" -> return Wards(x, back); "prices" -> return Prices(false, back); "medicines" -> return Prices(true, back); "staff" -> return Staff(back); "insurers" -> return Insurers(back); "ambulances" -> return Fleet(back) }
     val ready = x.yes("ready"); val list = stops(x); val next = list.find { !it.done }?.key
     Page(if (ready) "Setup" else "Set up your hospital", kick = "Administrator", sub = "${list.size} parts, ${list.count { it.done }} filled in") {
         if (!ready) Muted("Follow the line. You can stop at any point and come back, and change everything later.")

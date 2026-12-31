@@ -9,8 +9,8 @@ val GROUPS = listOf("Hospital", "Money", "People", "You")
 
 /** Words that patients and ward support see are translated. The desks are in English. */
 private val TABS = listOf(
-    Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
-    Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
+    Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("emergency", "t:sos", "ambulance", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
+    Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("ambulance", "Ambulance", "ambulance", "Hospital"), Tab("trips", "t:trips", "ambulance", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
     Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"),
     Tab("results", "Reports", "file", "Hospital"), Tab("samples", "Samples", "lab", "Hospital"), Tab("ranges", "Test ranges", "setup", "Hospital"),
     Tab("orders", "Medicines", "pill", "Hospital"), Tab("stock", "Stock", "box", "Hospital"), Tab("blood", "Blood bank", "blood", "Hospital"), Tab("today", "Today", "home", "Hospital"), Tab("reports", "Reports", "chart", "Hospital"), Tab("votes", "Votes", "vote", "Hospital"),
@@ -18,18 +18,18 @@ private val TABS = listOf(
 ).associateBy { it.key }
 
 private val ROLE = mapOf(
-    "doctor" to "patients results theatre tasks work", "nurse" to "patients samples tasks beds theatre rota work", "support" to "tasks beds work",
-    "reception" to "desk bookings beds bills tasks work", "billing" to "bills tasks work", "insurance" to "claims insurers tasks work",
+    "doctor" to "patients results theatre tasks ambulance work", "nurse" to "patients samples tasks beds ambulance theatre rota work", "support" to "tasks beds work", "driver" to "trips work",
+    "reception" to "desk ambulance bookings beds bills tasks work", "billing" to "bills tasks work", "insurance" to "claims insurers tasks work",
     "pharmacy" to "orders stock tasks work", "lab" to "orders blood ranges tasks work", "imaging" to "orders tasks work", "board" to "today reports votes",
     "chairman" to "today approvals reports votes staff salaries spending rota activity",
     "admin" to "today setup staff approvals salaries spending reports rota theatre beds ranges activity work",
 ).mapValues { it.value.split(" ") }
-private val NEEDS = mapOf("results" to "lab", "samples" to "lab", "ranges" to "lab", "blood" to "blood", "beds" to "wards", "theatre" to "theatre")
+private val NEEDS = mapOf("results" to "lab", "samples" to "lab", "ranges" to "lab", "blood" to "blood", "beds" to "wards", "theatre" to "theatre", "ambulance" to "ambulance")
 
 fun keysFor(hat: Hat?, info: Row?): List<String> {
     if (hat == null) return emptyList()
     val self = hat.type == "patient"
-    if (!hat.isStaff) return listOfNotNull("home", "book", "care".takeIf { self || hat.canMedical }, "bill".takeIf { self || hat.canPay }, "help", "family", "profile")
+    if (!hat.isStaff) return listOfNotNull("home", "book", "emergency", "care".takeIf { self || hat.canMedical }, "bill".takeIf { self || hat.canPay }, "help", "family", "profile")
     val parts = info?.texts("parts"); val mine = (ROLE[hat.role] ?: emptyList()).filter { k -> NEEDS[k]?.let { parts == null || it in parts } ?: true }
     // A hospital that is not set up yet starts at Setup.
     // A radiologist or pathologist starts at the reports to sign.

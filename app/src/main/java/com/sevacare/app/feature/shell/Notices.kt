@@ -48,7 +48,7 @@ fun Notices(close: () -> Unit) {
     }
 }
 private fun about(n: Row) = n.s("path").trimStart('/').let { if (it.startsWith("care") || it.startsWith("life")) "care" else if (it.startsWith("bill") || it.startsWith("claim")) "bill" else "home" }
-private fun iconOf(n: Row) = n.s("path").trimStart('/').substringBefore('/').let { when { it in listOf("care", "life", "results", "orders", "samples") -> "file"; it in listOf("bill", "bills", "salaries", "spending") -> "bill"; it == "claims" -> "shield"; it in listOf("tasks", "help") -> "tasks"; it == "home" -> "calendar"; else -> "bell" } }
+private fun iconOf(n: Row) = n.s("path").trimStart('/').substringBefore('/').let { when { it in listOf("care", "life", "results", "orders", "samples") -> "file"; it in listOf("bill", "bills", "salaries", "spending") -> "bill"; it == "claims" -> "shield"; it in listOf("tasks", "help") -> "tasks"; it == "home" -> "calendar"; it in listOf("emergency", "ambulance", "trips") -> "ambulance"; else -> "bell" } }
 /** News about a patient opens as that patient's family, even when the person is also staff here. */
 fun openNotice(app: Session, path: String, patientId: String?) {
     val h = app.hats.find { if (patientId != null) it.patientId == patientId else it.isStaff }

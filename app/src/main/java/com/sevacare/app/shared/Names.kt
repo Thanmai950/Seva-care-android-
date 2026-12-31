@@ -25,6 +25,7 @@ val ROLE_NAME: Map<String, String> = mapOf(
     "pharmacy" to "Pharmacy",
     "lab" to "Lab",
     "imaging" to "X-ray and scan",
+    "driver" to "Ambulance driver",
     "support" to "Ward support",
 )
 
@@ -33,7 +34,8 @@ val STAFF_GUIDE: Map<String, List<String>> = mapOf(
     "doctor" to listOf("Patients shows today’s tokens and your ward patients. Choose one to open the chart.", "Order medicines, blood tests and scans from the chart. An allergy stops the order until you decide.", "Reports has new results, dangerous ones first. If you sign reports, they wait there too.", "When an outpatient is done, choose Finish visit. For a ward patient, choose Fit to go home, and every other desk is told at once.", "My work has your hours and leave. Patients can only book inside your hours."),
     "nurse" to listOf("Patients lists your wards. A red mark means a dose is due.", "Open a patient to add readings, notes and doses. This also works when the internet is down.", "Samples lists the blood and urine to collect in the wards.", "Tasks has calls from patients. Choose “I will do it” so nobody else walks there too."),
     "support" to listOf(),
-    "reception" to listOf("Type a name or phone number to find someone, or choose New patient.", "Check in people as they arrive. Their phone then shows their place in the queue.", "For someone who cannot tell you their name, choose Emergency. They get a bed first and a name later.", "Bookings shows the coming days. Move a booking there when a doctor is away."),
+    "driver" to listOf(),
+    "reception" to listOf("Type a name or phone number to find someone, or choose New patient.", "Check in people as they arrive. Their phone then shows their place in the queue.", "For someone who cannot tell you their name, choose Emergency. They get a bed first and a name later.", "Bookings shows the coming days. Move a booking there when a doctor is away.", "Ambulance has emergency requests at the top. Choose the ambulance and the driver, and the family follows it on their phone."),
     "billing" to listOf("Bills that need you are at the top.", "Open a bill to add charges, take a payment or close the final bill.", "Print or save any bill from the button at the top of it."),
     "insurance" to listOf("Claims has three groups: for you to send, with the insurer, and answered.", "Open a claim to see which papers are missing. Ask the family for them with one tap.", "Send the request on the insurer’s site, then record it here. The clock starts for you and the family."),
     "pharmacy" to listOf("New orders appear here by themselves, the oldest first.", "Choose Given out when you hand over a medicine. The bill and the stock change by themselves.", "Stock shows what to order at the top."),

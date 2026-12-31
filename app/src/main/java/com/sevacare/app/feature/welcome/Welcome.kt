@@ -19,12 +19,13 @@ import com.sevacare.app.ui.*
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.shape.CircleShape
+import com.sevacare.app.feature.emergency.Sos
 import com.sevacare.app.feature.life.OpenRecord
 import com.sevacare.app.shared.ROOM_NAME
 
 private class Door(val key: String, val icon: String, val title: String, val text: String, val way: String)
 private val DOORS = listOf(Door("patient", "user", "Patient & Family", "Home, Book, Records, Bill, Help", "OTP"), Door("care", "doctor", "Doctor, Nurse & Ward", "Patients, Chart, Tasks, Rota", "Password"), Door("desk", "staff", "Desk, Billing, Lab & Admin", "Operations, Claims, Board & Setup", "Password"))
-private val PARTS = listOf("wards" to "Beds", "theatre" to "Theatre", "blood" to "Blood", "pharmacy" to "Pharmacy", "lab" to "Lab", "insurance" to "Insurance")
+private val PARTS = listOf("wards" to "Beds", "theatre" to "Theatre", "blood" to "Blood", "pharmacy" to "Pharmacy", "lab" to "Lab", "insurance" to "Insurance", "ambulance" to "Ambulance")
 private val GAINS = listOf(Triple("clock", "Live token", "See how many people are ahead"), Triple("file", "Reports on your phone", "Blood tests, X-rays and scans"), Triple("calendar", "Book a doctor", "See the free days at any hour"))
 
 /**
@@ -38,6 +39,7 @@ fun Welcome() {
     val record = { code: String, who: String -> shared = code to who; at = "record" }
     val room = if (wide) 520.dp else 360.dp
     if (at == "record") { BackHandler { at = "" }; return CompositionLocalProvider(LocalRoom provides if (wide) 840.dp else 360.dp) { OpenRecord(shared.first, shared.second) { at = "" } } }
+    if (at == "sos") { BackHandler { at = "" }; return CompositionLocalProvider(LocalRoom provides if (wide) 840.dp else 360.dp) { Sos { at = "" } } }
     val signing = at != "about"; if (!signing) BackHandler { at = "" }
     if (wide) return Row(Modifier.fillMaxSize().background(C.canvas)) {
         Column(Modifier.weight(.45f).fillMaxHeight().wall().verticalScroll(rememberScrollState()).padding(32.dp), Arrangement.spacedBy(28.dp)) { OnWall {
@@ -48,7 +50,7 @@ fun Welcome() {
         } }
         CompositionLocalProvider(LocalRoom provides room, LocalPale provides true) { val scroll = rememberScrollState(); Column(Modifier.weight(.55f).fillMaxHeight().verticalScroll(scroll).imePadding().padding(32.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) { Column(Modifier.widthIn(max = 560.dp), Arrangement.spacedBy(20.dp)) {
             Segments("The app’s language", LANGS, app.lang) { app.changeLang(it) }
-            app.infoError?.let { Notice(it) }; SignIn(way, { way = it }, door, scroll, record); About { enter("patient") }; Other()
+            app.infoError?.let { Notice(it) }; Help108 { at = "sos" }; SignIn(way, { way = it }, door, scroll, record); About { enter("patient") }; Other()
         } } }
     }
     val scroll = remember(signing) { ScrollState(0) }
@@ -58,6 +60,7 @@ fun Welcome() {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { T(if (signing) "Welcome" else app.info?.s("hospital") ?: "SevaCare", size = 32.sp, heading = true); T(if (signing) "Patients, family, doctors and staff all sign in here" else "One system for patients, care teams and leadership", color = C.onBrand) }
         } }
         Column(Modifier.fillMaxWidth().background(C.canvas, RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)).padding(horizontal = 20.dp).padding(top = 28.dp, bottom = 40.dp), Arrangement.spacedBy(20.dp)) { app.infoError?.let { Notice(it) }
+            Help108 { at = "sos" }
             if (signing) { SignIn(way, { way = it }, door, scroll, record); Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) { Btn("About ${app.info?.s("hospital") ?: "this hospital"}", Look.Quiet) { at = "about" }; Other() } }
             else {
                 Stack(10) { Small("Enter as", Modifier.semantics { heading() }); Rows(DOORS) { x -> Item({ enter(x.key, if (x.way == "OTP") "code" else "password") }) { Tile(x.icon); Grow { T(x.title, size = 16.sp, w = 6); Small(x.text) }; Tag(x.way, if (x.way == "OTP") Tone.Good else Tone.Plain) } } }
@@ -68,6 +71,8 @@ fun Welcome() {
     }
 }
 private fun place(app: Session): String { val i = app.info; return join(i?.get("hospital"), i?.get("address"), i?.get("phone")) + if (i?.yes("demo") == true) ". This is a sample hospital with invented people and prices." else "" }
+/** An emergency does not wait for a sign-in. */
+@Composable private fun Help108(open: () -> Unit) { val app = LocalApp.current; Btn(app.t("sos"), Look.Danger, "ambulance", full = true, press = open) }
 @Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("My hospital has its own address", Look.Quiet) { app.otherHospital() } }
 /** The hospital this app opens on. */
 @Composable private fun Place() { val app = LocalApp.current; Row(Modifier.heightIn(min = 44.dp).background(Color.White.copy(alpha = .08f), PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).padding(start = 10.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("mark", 20.dp, Color.White); T(app.info?.s("hospital") ?: "SevaCare", w = 6, lines = 1) } }

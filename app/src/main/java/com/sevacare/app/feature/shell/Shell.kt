@@ -22,11 +22,13 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.unit.sp
+import com.sevacare.app.feature.ambulance.*
 import com.sevacare.app.feature.billing.*
 import com.sevacare.app.feature.blood.*
 import com.sevacare.app.feature.board.*
 import com.sevacare.app.feature.clinical.*
 import com.sevacare.app.feature.desk.*
+import com.sevacare.app.feature.emergency.*
 import com.sevacare.app.feature.insurance.*
 import com.sevacare.app.feature.manage.*
 import com.sevacare.app.feature.money.*
@@ -43,7 +45,7 @@ import com.sevacare.app.feature.welcome.SwitchPerson
 /** The screen for each tab, and for one thing inside it. */
 @Composable
 private fun Screen(at: Route) = when (at.key) {
-    "home" -> Home(); "book" -> BookPage(); "profile" -> Profile(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
+    "home" -> Home(); "emergency" -> Sos(); "ambulance" -> Ambulance(); "trips" -> Trips(); "book" -> BookPage(); "profile" -> Profile(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
     "tasks" -> Tasks(); "work" -> MyWork(); "patients" -> Patients(at.id); "beds" -> Beds(); "theatre" -> Theatre()
     "desk" -> FrontDesk(at.id); "bookings" -> Bookings(); "bills" -> Bills(at.id); "claims" -> Claims(at.id); "insurers" -> Insurers()
     "orders" -> if (LocalApp.current.role == "pharmacy") Orders() else TestRoom(); "results" -> Results(); "samples" -> Samples(); "ranges" -> Ranges(); "stock" -> Stock(); "blood" -> BloodBank(); "today" -> Overview(); "reports" -> Reports(); "votes" -> Votes()
@@ -116,7 +118,7 @@ private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) {
         @Composable fun line(icon: String, label: String, on: Boolean = false, role: Role = Role.Tab, press: () -> Unit) { val solid = on && family; val fore = if (solid) Color.White else if (on) C.brandDark else C.ink2
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (solid) C.brand else if (on) Color(0xFFE6F3F0) else Color.Transparent).drawBehind { if (on && !solid) drawRect(C.brand, size = Size(4.dp.toPx(), size.height)) }.clickable(role = role, onClick = press).semantics { if (role == Role.Tab) selected = on }.padding(horizontal = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Icon(icon, 20.dp, fore); T(label, Modifier.weight(1f), 14.sp, 5, fore, lines = 1) } }
         Column(if (low) Modifier else Modifier.weight(1f).verticalScroll(move), Arrangement.spacedBy(2.dp)) {
-            (if (tabs.size > 7) GROUPS.map { g -> g to tabs.filter { it.group == g } }.filter { it.second.isNotEmpty() } else listOf("" to tabs)).forEach { (name, list) ->
+            (if (tabs.size > 8) GROUPS.map { g -> g to tabs.filter { it.group == g } }.filter { it.second.isNotEmpty() } else listOf("" to tabs)).forEach { (name, list) ->
                 if (name.isNotEmpty()) Small(name, Modifier.padding(start = 14.dp, top = 12.dp, bottom = 4.dp))
                 list.forEach { x -> line(x.icon, x.label, x.key == at) { app.go(x.key) } }
             }

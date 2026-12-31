@@ -116,7 +116,7 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
     fun goFirst() { trail.clear(); if (me != null) trail += Route(keysFor(hat, info).firstOrNull() ?: "register") }
     /** Opens a tab, or one thing inside it. Someone never lands on a screen that is not theirs. */
     fun go(key: String, id: String? = null) {
-        if (key !in keysFor(hat, info)) return goFirst()
+        if (key !in keysFor(hat, info) && !(hat == null && key == "emergency")) return goFirst()
         val to = Route(key, id)
         if (to == at) return
         if (id == null) while (trail.size > 1) trail.removeAt(trail.lastIndex)

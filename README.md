@@ -42,12 +42,20 @@ Everyone in the sample hospital is invented. Sign in with a number below and the
 | X-ray and scan room | Salim Pasha | 90000 00021 |
 | Radiologist, signs X-ray and scan reports | Dr Kiran Joshi | 90000 00022 |
 | Pathologist, signs blood reports | Dr Leela Thomas | 90000 00023 |
+| Ambulance driver, free now | Basava Naik | 90000 00024 |
+| Ambulance driver, out on a trip | Yogesh Kumar | 90000 00025 |
 
 Any other number signs in as a new patient.
 
 ## Blood reports, X-rays and scans
 
 A doctor orders a test. The lab or the ward takes the sample and types the values, and high, low and dangerous ones are marked while typing. The scan room gives a time, asks the safety questions and adds the pictures. A pathologist or radiologist signs the report, the doctor who asked is told at once when a value is dangerous, and the patient follows each step on the phone and reads the report in plain words. The full flow is described in the backend's README. The ranges are starting values for adults: each lab confirms its own under **Test ranges**.
+
+## Ambulances and emergencies
+
+**Emergency help** is on the first page, before signing in. It calls 108, which is an ordinary phone call and not a link, shows first aid and lists the nearest connected hospitals. Signed in, two presses send a request to the nearest one with a free ambulance. The front desk sends it, the driver has one screen with one big button, the emergency team sees who is coming and says where it waits, and the family follows every step. An ambulance can also be booked for a day and time. The full flow is in the backend's README.
+
+The phone asks for its location only when someone presses **Use my location**, or when a driver starts a trip, and never reads it in the background. The sample hospital uses an invented place in Bengaluru.
 
 ## A health record since birth
 

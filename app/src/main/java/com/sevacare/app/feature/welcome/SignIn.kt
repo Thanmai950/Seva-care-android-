@@ -21,7 +21,7 @@ import com.sevacare.app.shared.ROLE_NAME
 private const val CODE = "123456"
 private const val PASSWORD = "Seva@123"
 /** The three doors on the first screen, and who uses each one. */
-private val GROUPS = listOf(Triple("patient", "Patients and family", listOf("patient", "attender")), Triple("care", "Doctors, nurses and ward", listOf("doctor", "nurse", "support")), Triple("desk", "Desks", listOf("reception", "billing", "insurance", "pharmacy", "lab", "imaging")), Triple("desk", "Leading the hospital", listOf("chairman", "board", "admin")))
+private val GROUPS = listOf(Triple("patient", "Patients and family", listOf("patient", "attender")), Triple("care", "Doctors, nurses and ward", listOf("doctor", "nurse", "support", "driver")), Triple("desk", "Desks", listOf("reception", "billing", "insurance", "pharmacy", "lab", "imaging")), Triple("desk", "Leading the hospital", listOf("chairman", "board", "admin")))
 /** A number the way people write it: 90000 00013. */
 private fun tidy(phone: String) = phone.replace(Regex("^\\+?91(?=\\d{10}$)"), "").replace(Regex("^(\\d{5})(\\d{5})$"), "$1 $2")
 

@@ -26,6 +26,7 @@ fun Help() {
         Columns({
             Ticket { if (here) CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides C.bad) { Row(Modifier.fillMaxWidth().clip(PILL).background(C.badTile).clickable(d.busy == null, role = Role.Button) { ask("emergency") }.heightIn(min = 56.dp).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) { Icon("alert", 24.dp); T(app.t("emergency"), Modifier.weight(1f, false), S.lead, 6) } } else Lead(app.info?.s("hospital") ?: "")
                 app.info?.get("phone")?.let { Btn(app.t("callDesk"), icon = "phone", full = true) { dial(context, it) } } }
+            Card(press = { app.go("emergency") }) { Across { Tile("ambulance", red = true); Grow { T(app.t("ambulance"), w = 6); Small(app.t("sosSub")) }; Icon("right", 18.dp, C.ink2) } }
             x.rows("tasks").takeIf { it.isNotEmpty() }?.let { Rows(it) { t -> HelpState(t, Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) } }
             Problem(d)
             if (here) Stack(12) { T(app.t("helpTitle"), Modifier.padding(start = 4.dp), 18.sp, heading = true)

@@ -86,4 +86,16 @@ class JourneyTest {
         enter("Asha"); snap("j-home"); pressLike("Book a doctor"); snap("j-book"); pressLike("Dr Vikram"); settle(); snap("j-book-day"); fill("What is the problem? (optional)", "Fever since Monday"); press("Get a token"); sees("Token"); snap("j-booked"); press("See my token")
         press("Show my code"); sees("Show this at any desk"); snap("j-mycode"); press("Close"); tab("profile"); snap("j-profile"); tab("family"); snap("j-family"); tab("help"); snap("j-help")
     } }
+    @Test fun `an emergency - ask, send, drive, the team waits, the fare`() { People(rule).run {
+        val family = enter("Asha"); pressLike("Emergency help"); sees("Call 108"); snap("j-sos"); press("Chest pain"); settle(); fill("Address and landmark", "12, Lake Road, near the temple"); press("Send the nearest ambulance"); snap("j-sos-sure"); press("Press again to send"); sees("has your request"); snap("j-sos-asked")
+        val desk = enter("Kavya"); tab("ambulance"); sees("Waiting to be sent"); snap("j-amb-desk"); pressLike("Choose an ambulance for Asha"); snap("j-amb-send"); press("Send the ambulance"); sees("The driver has the trip")
+        val driver = enter("Basava"); sees("12, Lake Road, near the temple"); snap("j-trip"); press("Start the trip"); press("I am with the patient"); press("Tell the hospital how the patient is"); press("Yes"); press("With difficulty"); fill("Oxygen % (optional)", "91"); snap("j-trip-state"); press("Send"); press("Patient is inside, go")
+        val nurse = enter("Lakshmi"); tab("ambulance"); sees("breathing with difficulty"); pressLike("Team ready for Asha"); press("Emergency bed 1"); snap("j-amb-ready"); press("Team ready"); sees("Team ready at Emergency bed 1"); snap("j-amb-team")
+        show(family); sees("The team is waiting at Emergency bed 1"); snap("j-sos-moving"); show(driver); fill("Km with the patient", "14"); press("We have arrived"); snap("j-trip-done"); show(desk); sees("Finished today, 1"); snap("j-amb-done"); desk.first.pause(); nurse.first.pause()
+    } }
+    @Test fun `an ambulance for tomorrow, a caller at the desk, and a new vehicle`() { People(rule).run {
+        enter("Divya"); app.launch { app.go("emergency") }; pressLike("Book for later"); settle(); snap("j-later"); fillLast("Address and landmark", "52, 9th Main"); press("Book the ambulance"); sees("Request sent"); gone("Book the ambulance"); sees("52, 9th Main"); snap("j-later-booked")
+        enter("Kavya"); tab("ambulance"); press("Book for a caller"); fill("Phone of the caller", "9876512345"); fill("Address and landmark", "Bus stand, platform 4"); press("Accident or bleeding"); snap("j-caller"); press("Add as an emergency"); sees("Name not known, accident or bleeding"); pressLike("Cancel the trip of Name not known"); fill("Reason", "Went by car"); press("Cancel this trip"); gone("Name not known, accident or bleeding")
+        enter("Imran"); tab("setup"); pressLike("Ambulances"); settle(); snap("j-fleet"); press("Add an ambulance"); fill("Number on the plate", "KA 05 ZZ 1000"); press("Save"); sees("KA 05 ZZ 1000"); outside(); pressLike("Emergency help"); sees("Call 108"); snap("j-sos-out"); settle(); sees("Hospitals near you")
+    } }
 }
