@@ -77,6 +77,9 @@ class JourneyTest {
         enter("Dr Meera"); tab("results"); snap("j-results"); pressLike("Open report: Chest X-ray for Rukmini"); settle(); snap("j-read"); press("I have read it"); sees("Marked as read")
         enter("Lakshmi"); tab("samples"); snap("j-samples")
     } }
+    @Test fun `showing it to a hospital - switch person inside`() { People(rule).run {
+        val a = enter("Lakshmi"); val app = a.first; pressLike("Your account"); pressLike("Switch person"); settle(); snap("j-switch"); pressLike("Dr Meera Nair"); sees("You are now Dr Meera Nair"); settle(); snap("j-switched"); assertEquals("doctor", app.role)
+    } }
     @Test fun `booking a doctor on a phone, and the code a desk scans`() { People(rule).run {
         enter("Asha"); snap("j-home"); pressLike("Book a doctor"); snap("j-book"); pressLike("Dr Vikram"); settle(); snap("j-book-day"); fill("What is the problem? (optional)", "Fever since Monday"); press("Get a token"); sees("Token"); snap("j-booked"); press("See my token")
         press("Show my code"); sees("Show this at any desk"); snap("j-mycode"); press("Close"); tab("profile"); snap("j-profile"); tab("family"); snap("j-family"); tab("help"); snap("j-help")

@@ -15,6 +15,8 @@ The trial app opens on the sign-in page of a sample hospital. To use your own, p
 
 Everyone in the sample hospital is invented. Sign in with a number below and the OTP **123456**, or choose Password and use **Seva@123**. Both work only when the server runs as the sample hospital, never at a real one.
 
+**Showing it to someone:** open your account and press **Switch person** to go on as another sample person without signing out. What was done so far stays, so one patient can be followed from desk to desk. **Start the sample again**, at the end of the same list, puts everything back.
+
 | Who | Name | Mobile number |
 | --- | --- | --- |
 | Chairman | Raghunath Pai | 90000 00001 |

@@ -24,5 +24,6 @@ class SampleTest {
         for (l in listOf("hi", "kn", "te", "en")) { hospital.send("me.lang", obj("lang" to l), token); hospital.send("notices.list", NOTHING, token) }
     }
     @Test fun `starts as an empty hospital`() = runBlocking { val me = hospital.send("me", NOTHING, hospital.startEmpty()).row()!!; assertEquals("admin", me.rows("hats").first()["role"]) }
+    @Test fun `goes back to how it was at first`() = runBlocking { hospital.startEmpty(); hospital.startAgain(); assertEquals("Rekha Hospital", hospital.send("public.info", NOTHING, null).row()!!["hospital"]) }
     @Test fun `gives its refusals in words`() = runBlocking { try { hospital.send("me.lang", obj("lang" to "xx"), null); fail() } catch (e: ApiError) { assertEquals("invalid", e.code) } }
 }

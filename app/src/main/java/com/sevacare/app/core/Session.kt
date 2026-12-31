@@ -181,6 +181,16 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
         reloadInfo(); waiting = mine(offlineStore.outbox()); goFirst(); follow()
     }
     suspend fun startEmpty() { val t = transport!!.startEmpty(); reloadInfo(); enter(t) }
+    /** Only at the sample hospital: puts this person's session aside and goes on as someone else. */
+    suspend fun swap(user: String, name: String) {
+        val new = call("demo.enter", obj("userId" to user)).row()?.get("token") ?: return
+        ready = false
+        try { clear(); enter(new); hat?.let { hideGuide(it.role ?: it.type) }; say("You are now $name") } finally { ready = true }
+    }
+    suspend fun startAgain() {
+        ready = false
+        try { clear(); transport!!.startAgain(); reloadInfo(); say("The sample hospital is as it was at first") } finally { ready = true }
+    }
     suspend fun leave() {
         for (f in beforeLeave) runCatching { f() }
         runCatching { call("auth.logout") }

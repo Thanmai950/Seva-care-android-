@@ -17,7 +17,7 @@ import javax.crypto.spec.PBEKeySpec
 /**
  * A sample hospital inside the app, to try it without a server. It runs the server's own rules on made-up people,
  * with a small JavaScript engine that is part of the app. It uses nothing of the phone's browser, so it works the
- * same on every phone, and it cannot reach the internet. Everything resets when the app is closed.
+ * same on every phone, and it cannot reach the internet. Everything resets when the app is closed, or with Start the sample again.
  * Only the debug and trial builds carry it.
  */
 class SampleTransport(private val script: () -> String) : Transport {
@@ -41,6 +41,7 @@ class SampleTransport(private val script: () -> String) : Transport {
     }
     override suspend fun send(action: String, input: JsonObject, token: String?, later: Later?) = ask(obj("action" to action, "input" to input, "token" to token, "later" to later?.let { obj("key" to it.key, "at" to it.at) }))
     override suspend fun startEmpty(): String = ask(obj("empty" to true)).jsonPrimitive.content
+    override suspend fun startAgain() = withContext(desk) { turn.withLock { engine?.close(); engine = null } }
     /** One phone is the whole hospital here, so nobody else changes anything. */
     override fun listen(token: String, onChange: () -> Unit) = AutoCloseable {}
 

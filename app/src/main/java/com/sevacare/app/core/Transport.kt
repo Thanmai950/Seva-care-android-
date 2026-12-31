@@ -24,6 +24,8 @@ interface Transport {
     /** Only the sample hospital can start over as an empty one. */
     val canStartEmpty: Boolean get() = false
     suspend fun startEmpty(): String = error("Only in the sample hospital")
+    /** Goes back to how the sample hospital was at first. */
+    suspend fun startAgain(): Unit = error("Only in the sample hospital")
 }
 
 class HttpTransport(private val server: String) : Transport {

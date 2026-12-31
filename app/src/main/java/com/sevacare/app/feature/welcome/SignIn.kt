@@ -53,22 +53,30 @@ fun SignIn(way: String, change: (String) -> Unit, door: String, scroll: ScrollSt
         if (way == "code" && sent) Btn("Use another number", Look.Quiet) { sent = false; code = ""; d.error = null }
     }
     if (wideScreen) Card { form() } else Stack { form() }
-    if (demo && way != "record") { Btn("Choose a sample login", Look.Line, "family", full = true) { picking = true }; if (picking) Sheet("Sample logins", { picking = false }) { SamplePeople(phone, door, d.busy == null, ::use) } }
+    if (demo && way != "record") { Btn("Choose a sample login", Look.Line, "family", full = true) { picking = true }; if (picking) Sheet("Sample logins", { picking = false }) { SamplePeople(d.busy == null, door, phone, use = ::use) } }
+}
+/** Changing to another sample person from inside, to show one story through many people. */
+@Composable
+fun SwitchPerson(close: () -> Unit) {
+    val app = LocalApp.current; var busy by remember { mutableStateOf(false) }
+    Sheet("Switch person", close) { SamplePeople(!busy, inside = true) { p -> if (p.id == app.me?.id) close() else { busy = true; app.launch { app.swap(p.id, p.s("name")) } } } }
 }
 /** Only at the sample hospital: everyone who can sign in, with their numbers. */
 @Composable
-private fun SamplePeople(phone: String, door: String, on: Boolean, use: (Row) -> Unit) {
+private fun SamplePeople(on: Boolean, door: String = "", phone: String = "", inside: Boolean = false, use: (Row) -> Unit) {
     val app = LocalApp.current; val got = load("demo.people")
     fun hat(p: Row) = p.rows("hats").first()
     fun kind(p: Row) = hat(p).let { if (it["type"] == "staff") it.s("role") else it.s("type") }
     Stack {
-        Wrap { Tag("OTP $CODE", Tone.Good); Tag("Password $PASSWORD", Tone.Good) }
-        Small("Press a person to fill in their number, then press Verify & Enter. All of them are invented.")
+        if (inside) Small("Everything done so far stays, so you can follow one patient from desk to desk. All of them are invented.")
+        else Wrap { Tag("OTP $CODE", Tone.Good); Tag("Password $PASSWORD", Tone.Good) }
+        if (!inside) Small("Press a person to fill in their number, then press Verify & Enter. All of them are invented.")
         ShowList(got) { all -> Stack(16) { GROUPS.sortedBy { it.first != door }.forEach { (_, name, kinds) -> Stack(8) { Small(name, Modifier.semantics { heading() })
-            Rows(all.filter { kind(it) in kinds }.sortedWith(compareBy({ kinds.indexOf(kind(it)) }, { it.s("phone") }))) { p -> val h = hat(p); val number = tidy(p.s("phone")); val chosen = number == phone
+            Rows(all.filter { kind(it) in kinds }.sortedWith(compareBy({ kinds.indexOf(kind(it)) }, { it.s("phone") }))) { p -> val h = hat(p); val number = tidy(p.s("phone")); val chosen = if (inside) p.id == app.me?.id else number == phone
                 CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides if (chosen) Color.White else C.ink, LocalWall provides chosen, LocalFirst provides chosen) { Box(Modifier.background(if (chosen) C.brand else Color.Transparent).semantics { selected = chosen }) { Item({ use(p) }, on = on) { Face(p.s("name")); Grow { T(p.s("name"), w = 6); Small(when (h["type"]) { "staff" -> ROLE_NAME[h["role"]] ?: ""; "patient" -> "Patient"; else -> "${h["relation"]} of ${h["name"]}" }) }; T(number, size = S.small, w = 5) } } }
             } } } } }
-        if (app.canStartEmpty) Panel { Across(top = true) { Tile("setup"); Grow(4) { T("Setting up your own hospital?", w = 6); Small("Start with an empty one and follow the setup, as an administrator would.") } }; Btn("Set up a new hospital", Look.Line) { app.launch { app.startEmpty() } } }
+        if (inside && app.canStartEmpty) Panel { Across(top = true) { Tile("clock"); Grow(4) { T("Showing it to someone new?", w = 6); Small("Everything done here is forgotten, and the sample hospital is as it was at first.") } }; Btn("Start the sample again", Look.Line) { app.launch { app.startAgain() } } }
+        if (!inside && app.canStartEmpty) Panel { Across(top = true) { Tile("setup"); Grow(4) { T("Setting up your own hospital?", w = 6); Small("Start with an empty one and follow the setup, as an administrator would.") } }; Btn("Set up a new hospital", Look.Line) { app.launch { app.startEmpty() } } }
     }
 }
 
