@@ -9,7 +9,7 @@ val GROUPS = listOf("Hospital", "Money", "People", "You")
 
 /** Words that patients and ward support see are translated. The desks are in English. */
 private val TABS = listOf(
-    Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("emergency", "t:sos", "ambulance", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
+    Tab("home", "t:home", "home", "You"), Tab("book", "t:bookVisit", "calendar", "You"), Tab("emergency", "t:ambulance", "ambulance", "You"), Tab("profile", "t:profile", "user", "You"), Tab("bill", "t:bill", "bill", "You"), Tab("care", "t:records", "file", "You"), Tab("help", "t:help", "question", "You"), Tab("family", "t:family", "family", "You"),
     Tab("tasks", "t:tasks", "tasks", "Hospital"), Tab("ambulance", "Ambulance", "ambulance", "Hospital"), Tab("trips", "t:trips", "ambulance", "Hospital"), Tab("work", "t:myWork", "work", "You"), Tab("patients", "Patients", "family", "Hospital"), Tab("beds", "Beds", "bed", "Hospital"), Tab("theatre", "Theatre", "theatre", "Hospital"),
     Tab("desk", "Front desk", "staff", "Hospital"), Tab("bookings", "Bookings", "calendar", "Hospital"), Tab("bills", "Bills", "bill", "Money"), Tab("claims", "Claims", "shield", "Money"), Tab("insurers", "Insurers", "staff", "Money"),
     Tab("results", "Reports", "file", "Hospital"), Tab("samples", "Samples", "lab", "Hospital"), Tab("ranges", "Test ranges", "setup", "Hospital"),

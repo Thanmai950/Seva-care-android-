@@ -72,7 +72,7 @@ fun Welcome() {
 }
 private fun place(app: Session): String { val i = app.info; return join(i?.get("hospital"), i?.get("address"), i?.get("phone")) + if (i?.yes("demo") == true) ". This is a sample hospital with invented people and prices." else "" }
 /** An emergency does not wait for a sign-in. */
-@Composable private fun Help108(open: () -> Unit) { val app = LocalApp.current; Btn(app.t("sos"), Look.Danger, "ambulance", full = true, press = open) }
+@Composable private fun Help108(open: () -> Unit) { val app = LocalApp.current; Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) { Btn(app.t("sos"), Look.Danger, "ambulance", modifier = Modifier.weight(1f).fillMaxHeight(), press = open); Btn(app.t("bookLater"), Look.Line, "calendar", modifier = Modifier.weight(1f).fillMaxHeight(), press = open) } }
 @Composable private fun Other() { val app = LocalApp.current; if (!app.fixed) Btn("My hospital has its own address", Look.Quiet) { app.otherHospital() } }
 /** The hospital this app opens on. */
 @Composable private fun Place() { val app = LocalApp.current; Row(Modifier.heightIn(min = 44.dp).background(Color.White.copy(alpha = .08f), PILL).border(1.dp, Color.White.copy(alpha = .22f), PILL).padding(start = 10.dp, end = 16.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Icon("mark", 20.dp, Color.White); T(app.info?.s("hospital") ?: "SevaCare", w = 6, lines = 1) } }

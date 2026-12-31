@@ -420,7 +420,7 @@ val WORDS: Map<String, List<String>> = mapOf(
     "teamReady" to listOf("The team is waiting at {x}", "टीम {x} पर तैयार है", "ತಂಡ {x} ನಲ್ಲಿ ಸಿದ್ಧವಾಗಿದೆ", "బృందం {x} వద్ద సిద్ధంగా ఉంది"),
     "cancelAmb" to listOf("Cancel the ambulance", "एम्बुलेंस रद्द करें", "ಆಂಬ್ಯುಲೆನ್ಸ್ ರದ್ದುಮಾಡಿ", "అంబులెన్స్ రద్దు చేయండి"),
     "sureCancel" to listOf("Press again to cancel", "रद्द करने के लिए फिर दबाएँ", "ರದ್ದುಮಾಡಲು ಮತ್ತೆ ಒತ್ತಿ", "రద్దు చేయడానికి మళ్లీ నొక్కండి"),
-    "bookLater" to listOf("Book for later", "बाद के लिए बुक करें", "ನಂತರಕ್ಕೆ ಕಾಯ್ದಿರಿಸಿ", "తర్వాతకు బుక్ చేయండి"),
+    "bookLater" to listOf("Book an ambulance", "एम्बुलेंस बुक करें", "ಆಂಬ್ಯುಲೆನ್ಸ್ ಕಾಯ್ದಿರಿಸಿ", "అంబులెన్స్ బుక్ చేయండి"),
     "bookLaterSub" to listOf("For a check-up, a scan or the way home", "जाँच, स्कैन या घर जाने के लिए", "ತಪಾಸಣೆ, ಸ್ಕ್ಯಾನ್ ಅಥವಾ ಮನೆಗೆ ಹೋಗಲು", "చెకప్, స్కాన్ లేదా ఇంటికి వెళ్లడానికి"),
     "toHospital" to listOf("Home to hospital", "घर से अस्पताल", "ಮನೆಯಿಂದ ಆಸ್ಪತ್ರೆಗೆ", "ఇంటి నుండి ఆసుపత్రికి"),
     "toHome" to listOf("Hospital to home", "अस्पताल से घर", "ಆಸ್ಪತ್ರೆಯಿಂದ ಮನೆಗೆ", "ఆసుపత్రి నుండి ఇంటికి"),

@@ -26,7 +26,7 @@ fun ownPhone(app: Session) = (app.me?.s("phone") ?: "").replace(Regex("^\\+?91(?
  * connected hospital for an ambulance, and the same page then follows it. Before signing in, `out` is set and the page shows the numbers and the first aid.
  */
 @Composable
-fun Sos(out: (() -> Unit)? = null) {
+fun Sos(booking: Boolean = false, out: (() -> Unit)? = null) {
     val app = LocalApp.current; val inside = out == null; val d = doer(); val where = whereabouts(); val here = where.place
     val asked = load("emergency.near", here?.let { obj("lat" to it.lat, "lng" to it.lng) } ?: NOTHING); val mine = load("ambulance.mine", NOTHING.takeIf { inside })
     // The list stays while a better one loads, so that what someone has typed does not go away.
@@ -34,12 +34,13 @@ fun Sos(out: (() -> Unit)? = null) {
     val open = mine.row?.rows("open") ?: emptyList(); val urgent = open.find { it.yes("urgent") }
     fun far(x: Row) = (x.num("whenAt") ?: 0) > Clock.now + 3_600_000 && x["status"] in listOf("asked", "sent")
     val people = remember(app.hats, app.lang) { app.hats.filter { it.patientId != null }.map { it.patientId!! to if (it.type == "patient") app.me?.s("name") ?: it.name else it.name }.distinctBy { it.first } + ("" to app.t("someoneElse")) }
-    var who by typing(app.pid); var name by typing(); var address by typing(); var phone by typing(ownPhone(app)); var need by remember { mutableStateOf<String?>(null) }; var hospital by remember { mutableStateOf<String?>(null) }; var book by remember { mutableStateOf(false) }
+    var who by typing(app.pid); var name by typing(); var address by typing(); var phone by typing(ownPhone(app)); var need by remember { mutableStateOf<String?>(null) }; var hospital by remember { mutableStateOf<String?>(null) }; var book by remember { mutableStateOf(booking) }
     val chosen = near?.rows("hospitals")?.find { it.id == hospital && it.n("free") > 0 }; val scroll = rememberScrollState()
     Page(app.t("sos"), out ?: if (app.hat == null) ({ app.back() }) else null, sub = app.t("sosSub"), scroll = scroll) {
         Call108()
         if (near == null) { Loading(asked.error); FirstAid() } else Columns({
             open.filter { !far(it) }.forEach { x -> key(x.id) { TripCard(x) } }
+            if (inside && near.row("fares") != null) Card(press = { book = true }) { Across { Tile("calendar"); Grow { Lead(app.t("bookLater")); Small(app.t("bookLaterSub")) }; Icon("right", 18.dp, C.ink2) } }
             if (!inside) Card { Lead(app.t("signToSend")); Muted(app.t("shareNote")); Btn(app.t("signToSend"), icon = "ambulance", full = true) { out!!() }; FindMe(where) }
             else if (urgent == null) Card {
                 Pick(app.t("whatHappened"), URGENT_NEEDS.map { it to app.t("e_$it") }, need) { need = it }
@@ -52,7 +53,6 @@ fun Sos(out: (() -> Unit)? = null) {
                 Small("${app.t("shareNote")} ${app.t("payAfter")}")
             }
             open.filter(::far).forEach { x -> key(x.id) { TripCard(x) } }
-            if (inside && near.row("fares") != null) Card(press = { book = true }) { Across { Tile("calendar"); Grow { Lead(app.t("bookLater")); Small(app.t("bookLaterSub")) }; Icon("right", 18.dp, C.ink2) } }
         }, {
             urgent?.let { FirstAid(it["need"] ?: "other") }
             if (inside && urgent == null) Near(near, { hospital = it }, hospital) else Near(near)

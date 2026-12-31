@@ -45,7 +45,7 @@ import com.sevacare.app.feature.welcome.SwitchPerson
 /** The screen for each tab, and for one thing inside it. */
 @Composable
 private fun Screen(at: Route) = when (at.key) {
-    "home" -> Home(); "emergency" -> Sos(); "ambulance" -> Ambulance(); "trips" -> Trips(); "book" -> BookPage(); "profile" -> Profile(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
+    "home" -> Home(); "emergency" -> Sos(at.id == "book"); "ambulance" -> Ambulance(); "trips" -> Trips(); "book" -> BookPage(); "profile" -> Profile(); "bill" -> MyBill(); "care" -> Care(at.id); "help" -> Help(); "family" -> Family()
     "tasks" -> Tasks(); "work" -> MyWork(); "patients" -> Patients(at.id); "beds" -> Beds(); "theatre" -> Theatre()
     "desk" -> FrontDesk(at.id); "bookings" -> Bookings(); "bills" -> Bills(at.id); "claims" -> Claims(at.id); "insurers" -> Insurers()
     "orders" -> if (LocalApp.current.role == "pharmacy") Orders() else TestRoom(); "results" -> Results(); "samples" -> Samples(); "ranges" -> Ranges(); "stock" -> Stock(); "blood" -> BloodBank(); "today" -> Overview(); "reports" -> Reports(); "votes" -> Votes()
