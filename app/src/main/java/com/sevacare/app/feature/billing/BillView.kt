@@ -31,7 +31,7 @@ fun MyBill() {
 /** One bill, the same for the family and the billing desk: every line, who pays it, and why. `desk` says whether closing it is the next step. */
 @Composable
 fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = emptyList(), cover: Boolean = false, desk: Boolean? = null, pick: (String) -> Unit = {}) {
-    val app = LocalApp.current; val got = load("bill", obj("visitId" to visitId)); var open by remember { mutableStateOf<String?>(null) }; var share by remember { mutableStateOf<Row?>(null) }
+    val app = LocalApp.current; val context = androidx.compose.ui.platform.LocalContext.current; val got = load("bill", obj("visitId" to visitId)); var open by remember { mutableStateOf<String?>(null) }; var share by remember { mutableStateOf<Row?>(null) }
     val x = got.row ?: return Page(app.t("bill"), back) { Loading(got.error) }
     val b = x.row("bill")!!; val due = b.n("due"); val locked = x.yes("locked"); val policy = x.row("policy"); val patient = x.row("patient")!!; val ipd = x["kind"] == "ipd"
     val mine = x.rows("shares").find { it["status"] == "open" && it["phone"] == app.me?.get("phone") }; val canPay = x.row("access")!!.yes("pay") && due > 0 && !x.yes("ended")
@@ -47,6 +47,9 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
             Wrap(12) { if (canPay) { if (mine != null) Btn("Pay all ${rupees(due)}", Look.Plain) { pay(null) }; Btn(app.t("split"), Look.Line, "family") { open = "split" } }; if (ipd && !locked) Btn(app.t("compareRooms"), Look.Plain, "bed") { open = "rooms" } }
             if (ipd && !locked) Small("The final bill opens after the doctor says it is time to go home. Until then you can pay an advance.")
         }
+        val claim = x.row("claim")
+        if (claim?.get("stage") == "final_sent") Notice(app.t("waitFree"), Tone.Plain, "clock")
+        if (claim?.get("stage") == "rejected" && desk == null) Section(app.t("noHead")) { claim.rows("log").lastOrNull { it["event"] == "rejected" }?.get("note")?.let { T(it, w = 6) }; T(app.t("noPay")); T(app.t("noWrite")); T(app.t("noCall")); Btn("155255", Look.Plain, "phone") { dial(context, "155255") } }
         if (desk != null) BillDesk(x, visitId, desk)
         x.rows("shares").takeIf { it.isNotEmpty() }?.let { Section("Family shares") { it.forEach { s -> Across { T(s.s("name"), Modifier.weight(1f)); T(rupees(s.n("amount"))); if (s["status"] == "paid") Tag("Paid", Tone.Good) else Tag("Waiting") } } } }
         x.rows("payments").takeIf { it.isNotEmpty() }?.let { Section("Receipts") { it.forEach { p -> Across { Grow { T(p.s("payer"), w = 5); Small("${dayTime(p.n("at"))}, ${p.s("method").uppercase()}, receipt ${p["receipt"]}") }; T(rupees(p.n("amount"))) } } } }
@@ -65,6 +68,6 @@ fun BillView(visitId: String, back: (() -> Unit)? = null, past: List<Row> = empt
         "rooms" -> Sheet(app.t("compareRooms"), { open = null }) { Rooms(visitId) }
     }
 }
-private val EVENTS = mapOf("opened" to "Claim opened", "pre_sent" to "First approval asked for", "pre_ok" to "First approval received", "query" to "Insurer asked a question", "reply" to "Hospital replied", "bill_closed" to "Final bill ready", "final_sent" to "Final approval asked for", "final_ok" to "Final approval received", "rejected" to "Not approved", "settled" to "Insurer paid the hospital", "asked_family" to "Family asked", "family_replied" to "Family replied")
+private val EVENTS = mapOf("opened" to "Claim opened", "pre_sent" to "First approval asked for", "pre_ok" to "First approval received", "query" to "Insurer asked a question", "reply" to "Hospital replied", "bill_closed" to "Final bill ready", "final_sent" to "Final approval asked for", "final_ok" to "Final approval received", "rejected" to "Not approved", "settled" to "Insurer paid the hospital", "asked_family" to "Family asked", "family_replied" to "Family replied", "more_sent" to "More asked for", "more_refused" to "More was not approved", "reminded" to "Reminder about the money", "short_paid" to "Insurer paid the rest", "short_left" to "Missing amount given up")
 /** Everything that has happened to a claim, the newest first. */
 @Composable fun ClaimLog(log: List<Row>) = Stack(8) { log.reversed().forEachIndexed { i, e -> Across(top = true) { Grow { T(join(EVENTS[e["event"]], e.num("amount")?.takeIf { it > 0 }?.let(::rupees)), w = if (i == 0) 6 else 4); e["note"]?.let { Small(it) } }; Small(dayTime(e.n("at"))) } } }
