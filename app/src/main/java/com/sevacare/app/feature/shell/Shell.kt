@@ -133,12 +133,14 @@ private fun Side(tabs: List<Tab>, at: String, open: (Open) -> Unit) {
 fun ColumnScope.Account(close: () -> Unit, password: () -> Unit, guide: () -> Unit) {
     val app = LocalApp.current; var switching by remember { mutableStateOf(false) }
     if (switching) SwitchPerson { switching = false }
+    var devices by remember { mutableStateOf(false) }; if (devices) Sheet(app.t("devices"), { devices = false }) { Devices() }
     fun leave() { close(); app.launch { app.leave() } }
     if (app.hats.size > 1) Stack(8) { Small(app.t("useAs"), w = 5); app.hats.forEach { h -> Btn(hatName(h), if (h.key == app.hat?.key) Look.Main else Look.Plain, full = true) { close(); app.wear(h) } } }
     Pick(app.t("language"), LANGS, app.lang) { app.changeLang(it) }
     if (app.hat?.isStaff == true) Small("Tasks and the journey are translated. Desk screens are in English.")
     Toggle(app.t("biggerText"), app.big) { app.changeBig(it) }
-    val lines = listOfNotNull(if (app.hat != null) Triple("question", app.t("howItWorks"), guide) else null, Triple("lock", if (app.me?.yes("password") == true) "Change password" else "Set a password", password))
+    LockSwitch()
+    val lines = listOfNotNull(if (app.hat != null) Triple("question", app.t("howItWorks"), guide) else null, Triple("lock", if (app.me?.yes("password") == true) "Change password" else "Set a password", password), Triple("shield", app.t("devices")) { devices = true })
     if (app.info?.yes("demo") == true && app.waiting.isEmpty()) Rows(listOf(0)) { Item({ switching = true }) { Tile("family"); Grow { T("Switch person", w = 6); Small("Only in the sample hospital") }; Icon("right", 18.dp, C.ink2) } }
     Rows(lines) { (icon, name, press) -> Item(press) { Tile(icon); T(name, Modifier.weight(1f), w = 6); Icon("right", 18.dp, C.ink2) } }
     if (app.waiting.isNotEmpty()) Sure(app.t("signOut"), "Sign out and lose ${app.waiting.size} not sent", Look.Danger, "out", full = true) { leave() } else Rows(listOf(0)) { Item({ leave() }) { Tile("out", red = true); T(app.t("signOut"), Modifier.weight(1f), w = 6, color = C.bad) } }

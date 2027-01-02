@@ -29,10 +29,13 @@ interface Transport {
 }
 
 class HttpTransport(private val server: String) : Transport {
-    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS).build()
+    private val http = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).pingInterval(30, TimeUnit.SECONDS)
+        // The hospital's address answers by itself. Following it elsewhere could hand the sign-in to another server.
+        .followRedirects(false).followSslRedirects(false).build()
 
     override suspend fun send(action: String, input: JsonObject, token: String?, later: Later?): JsonElement {
         val request = Request.Builder().url("$server/api/$action").post(input.toString().toRequestBody(JSON)).apply {
+            header("user-agent", AGENT)
             token?.let { header("authorization", "Bearer $it") }
             later?.let { header("x-once", it.key); header("x-at", it.at.toString()) }
         }.build()
@@ -65,5 +68,9 @@ class HttpTransport(private val server: String) : Transport {
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) = again()
         override fun close() { stopped = true; timer.cancel(); socket.close(1000, null) }
     }
-    private companion object { val JSON = "application/json".toMediaType() }
+    private companion object {
+        val JSON = "application/json".toMediaType()
+        /** The phone's model, so that its owner knows it in the list of signed-in devices. */
+        val AGENT = "SevaCare Android (${(android.os.Build.MODEL ?: "phone").filter { it in ' '..'~' && it !in "()" }.take(40).ifBlank { "phone" }}) ${com.sevacare.app.BuildConfig.VERSION_NAME}"
+    }
 }

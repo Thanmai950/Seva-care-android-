@@ -24,7 +24,10 @@ suspend fun shrink(context: Context, uri: Uri, longest: Int = LONGEST, clear: In
             if (k < 1) d.setTargetSize((info.size.width * k).toInt().coerceAtLeast(1), (info.size.height * k).toInt().coerceAtLeast(1))
         } else old(context, uri, longest)
         ByteArrayOutputStream().use { small.compress(Bitmap.CompressFormat.JPEG, clear, it); Base64.encodeToString(it.toByteArray(), Base64.NO_WRAP) }
-    }.getOrNull()
+    }.getOrNull().also {
+        // A photo taken inside the app is not kept on the phone once it has been read.
+        if (uri.authority == "${context.packageName}.files") java.io.File(context.cacheDir, "photos").deleteRecursively()
+    }
 }
 /** Android 8 has no decoder that turns a photo the right way up by itself. */
 private fun old(context: Context, uri: Uri, longest: Int): Bitmap {

@@ -115,4 +115,12 @@ class JourneyTest {
         enter("Kavya"); tab("ambulance"); sees("allergic to penicillin"); press("Book for a caller"); fill("Phone of the caller", "9876512345"); fill("Address and landmark", "Bus stand, platform 4"); press("Accident or bleeding"); snap("j-caller"); press("Add as an emergency"); sees("Name not known, accident or bleeding"); pressLike("Cancel the trip of Name not known"); fill("Reason", "Went by car"); press("Cancel this trip"); gone("Name not known, accident or bleeding")
         enter("Imran"); tab("setup"); pressLike("Ambulances"); settle(); snap("j-fleet"); press("Add an ambulance"); fill("Number on the plate", "KA 05 ZZ 1000"); press("Save"); sees("KA 05 ZZ 1000"); outside(); pressLike("Emergency help"); sees("Call 108"); snap("j-sos-out"); settle(); sees("Hospitals near you")
     } }
+    @Test fun `keeping an account safe - other devices, the lock, and no screenshots for staff`() { People(rule).run {
+        val first = enter("Joseph"); val second = enter("Joseph"); pressLike("Your account"); snap("j-account"); press("Lock the app"); sees("Set a screen lock on your phone first"); press("Signed-in devices"); sees("This device"); sees("Last used"); snap("j-devices")
+        assertTrue("staff screens are not in screenshots", rule.activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE != 0)
+        press("Sign out all other devices"); sees("Signed out"); show(first); until { app.me == null }; show(second); assertNotNull(app.me)
+        org.robolectric.Shadows.shadowOf(rule.activity.getSystemService(android.app.KeyguardManager::class.java)).setIsDeviceSecure(true)
+        rule.runOnUiThread { app.changeLock(true); app.away(1_000); app.here(30_000) }; assertFalse(app.locked); rule.runOnUiThread { app.away(1_000); app.here(100_000) }; sees("SevaCare is locked"); snap("j-locked"); assertFalse(has("Joseph")); rule.runOnUiThread { app.unlock() }; gone("SevaCare is locked")
+        pressLike("Your account"); press("Sign out"); until { app.me == null }; assertFalse("the lock goes with the person", app.lockOn); enter("Divya"); settle(); assertEquals(0, rule.activity.window.attributes.flags and android.view.WindowManager.LayoutParams.FLAG_SECURE)
+    } }
 }

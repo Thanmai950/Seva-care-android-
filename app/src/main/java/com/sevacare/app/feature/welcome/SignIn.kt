@@ -93,6 +93,6 @@ fun Password(done: () -> Unit) {
     val app = LocalApp.current; val d = doer(); var old by typing(); var next by typing()
     Muted("With a password you can sign in without waiting for an OTP. The OTP keeps working too.")
     if (app.me?.yes("password") == true) Field("Old password", old, { old = it }, max = 100, fill = ContentType.Password, secret = true)
-    Field("New password", next, { next = it }, "At least 8 characters", max = 100, fill = ContentType.NewPassword, secret = true)
+    Field("New password", next, { next = it }, "At least 8 characters. Not your name, phone number or 12345678", max = 100, fill = ContentType.NewPassword, secret = true)
     Send(d, "Save password", next.length >= 8) { d.run("me.password", some("password" to next, "old" to old.ifEmpty { null }), "Password saved") { done() } }
 }

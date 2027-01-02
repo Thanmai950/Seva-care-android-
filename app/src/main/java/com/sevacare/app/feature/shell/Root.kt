@@ -26,6 +26,7 @@ fun Root() {
         // The clock and battery lie on white inside the app and on emerald at the sign-in.
         val light = app.ready && app.me != null; val view = LocalView.current
         (view.context as? android.app.Activity)?.let { SideEffect { WindowCompat.getInsetsController(it.window, view).isAppearanceLightStatusBars = light } }
+        (view.context as? android.app.Activity)?.let { Curtain(it, app) }
         Column(Modifier.fillMaxSize().background(Color.White)) {
             Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (light) Color.White else C.brand))
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -33,6 +34,7 @@ fun Root() {
                     !app.ready -> Box(Modifier.fillMaxSize().background(C.brand), Alignment.Center) { OnWall { Logo(72.dp) } }
                     app.server.isEmpty() -> ChooseHospital()
                     app.me == null -> Welcome()
+                    app.locked -> Locked()
                     // Another person gets a new screen, even when the change takes less than one frame.
                     else -> key(app.token) { Shell() }
                 }

@@ -9,7 +9,7 @@ The phone and tablet app of SevaCare, a hospital ERP for everyone from patients 
 
 GitHub builds it after every change. Download **SevaCare.apk** from the [trial release](https://github.com/Thanmai950/Seva-care-android-/releases/tag/trial) on an Android phone (Android 8 or newer) and open it. Android asks once to allow installing from your browser.
 
-The trial app opens on the sign-in page of a sample hospital. To use your own, press **My hospital has its own address** there. The sample runs inside the phone with invented people, and starts fresh each time. To try the app with a server on your own computer, use its address on the same Wi-Fi, such as `http://192.168.1.5:4000`; only the trial app allows an address without https.
+The trial app opens on the sign-in page of a sample hospital. To use your own, press **My hospital has its own address** there. The sample runs inside the phone with invented people, and starts fresh each time. To try the app with a server on your own computer, use its address on the same Wi-Fi, such as `http://192.168.1.5:4000`; only the trial app allows an address without https, and only on your own network.
 
 ## Sample logins
 
@@ -66,6 +66,16 @@ The phone asks for its location only when someone presses **Use my location**, o
 Under Health, **Since birth** puts vaccines, visits, tests and papers from every hospital on one line. A patient can add old records, and share the record with a doctor elsewhere through a code that ends after 1 hour, 24 hours or 7 days. The patient can stop it at any time. The doctor opens it from the first screen of the app, or at `/record` on the hospital's website.
 
 Hospitals that run SevaCare can also be connected. A patient gets a code at hospital B, types it under **Bring from a hospital** at hospital A, and B's visits, tests, vaccines and allergies are copied into their record at A. The date of birth must match, only connected hospitals can be asked, and B's patient sees who opened the record. In the sample hospital, two invented hospitals can be tried with the code 11111-11111.
+
+## Security
+
+- **Lock the app**, in the account, asks for the fingerprint or the phone's PIN when the app is opened again after a minute away.
+- **Signed-in devices** lists every phone and computer where the account is open, and signs out any of them.
+- While staff are signed in to a real hospital, screenshots and the list of recent apps show nothing. For a family, the list of recent apps shows nothing.
+- The sign-in and everything kept for offline work are encrypted with a key in the phone's secure hardware, and never backed up. Photos taken in the app are deleted once sent.
+- The app speaks only HTTPS, never follows a redirect to another server, opens payment pages in the phone's own browser, and lets no other app draw over it.
+
+To report a problem, see [SECURITY.md](SECURITY.md).
 
 ## Build it yourself
 
