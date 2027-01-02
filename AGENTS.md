@@ -10,3 +10,4 @@
 - Only actions in `CAN_WAIT` may be saved without internet and sent later.
 - Never commit a signing key, `keystore.properties` or a Firebase service account.
 - After a change: `./gradlew :app:testDebugUnitTest :app:lintRelease`, with `BASE` set if a screen changed.
+- Security that must stay: what is kept on the phone goes through `Vault`, real hospitals are opened only over HTTPS, no redirects are followed, staff screens stay out of screenshots (`Curtain`), and the app lock (`feature/shell/Safety.kt`) is asked before any page is drawn.

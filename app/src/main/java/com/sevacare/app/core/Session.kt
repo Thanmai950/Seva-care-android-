@@ -33,6 +33,10 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
     val role: String? get() = hat?.role
     var lang by mutableStateOf(vault["lang"] ?: "en"); private set
     var big by mutableStateOf(vault["big"] != null); private set
+    /** Asks for the fingerprint or the phone's PIN when the app is opened again. Chosen for each phone, and off again after signing out. */
+    var lockOn by mutableStateOf(vault["lock"] != null); private set
+    var locked by mutableStateOf(vault["lock"] != null); private set
+    private var awaySince = 0L
     var seenGuide by mutableStateOf(vault["guide"]?.split(".")?.toSet() ?: emptySet()); private set
     var toast by mutableStateOf<String?>(null); private set
     /** Goes up whenever the hospital's data may have changed. Screens load again when it does. */
@@ -110,6 +114,11 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
 
     fun changeLang(l: String) { lang = l; vault["lang"] = l; if (token != null) launch { runCatching { call("me.lang", obj("lang" to l)) } } }
     fun changeBig(on: Boolean) { big = on; vault["big"] = if (on) "1" else null }
+    fun changeLock(on: Boolean) { lockOn = on; locked = false; vault["lock"] = if (on) "1" else null }
+    fun unlock() { locked = false; awaySince = 0 }
+    /** The app went behind something else, such as the camera. Coming back within a minute needs no second unlock. */
+    fun away(now: Long = System.currentTimeMillis()) { if (awaySince == 0L) awaySince = now }
+    fun here(now: Long = System.currentTimeMillis()) { if (lockOn && me != null && awaySince > 0 && (now - awaySince > AWAY || now < awaySince)) locked = true; awaySince = 0 }
     fun hideGuide(k: String) { seenGuide = seenGuide + k; vault["guide"] = seenGuide.joinToString(".") }
 
     fun wear(h: Hat) { hatKey = h.key; vault["hat"] = h.key; goFirst() }
@@ -199,16 +208,20 @@ class Session(private val vault: Vault, private val connect: (server: String) ->
     }
     private fun clear() {
         pause(); retry?.cancel(); offlineSince = null; userId = null; waiting = emptyList(); token = null; me = null; hatKey = null; trail.clear()
+        changeLock(false)
         for (k in listOf("me", "token", "hat", "samplePhone")) vault[k] = null
         scope.launch { offlineStore.forget() }
     }
     companion object {
         const val SAMPLE = "sample"
+        private const val AWAY = 60_000L
+        /** A server on your own desk or Wi-Fi: this phone itself, or an address that the internet never uses. */
+        private val NEAR = Regex("localhost|127\\..*|10\\.\\d+\\.\\d+\\.\\d+|192\\.168\\.\\d+\\.\\d+|172\\.(1[6-9]|2\\d|3[01])\\.\\d+\\.\\d+|[\\w-]+\\.local")
         /** Accepts `care.example.in` as people write it. Plain http is only for a server on your own desk. */
         fun normal(x: String): String? {
             val s = x.trim().trimEnd('/').let { if (Regex("^https?://").containsMatchIn(it)) it else "https://$it" }
             val u = runCatching { java.net.URI(s) }.getOrNull() ?: return null
-            return s.takeIf { u.host != null && (u.host.contains('.') || u.host == "localhost") && u.path.isNullOrEmpty() && u.query == null }
+            return s.takeIf { u.host != null && (u.host.contains('.') || u.host == "localhost") && u.path.isNullOrEmpty() && u.query == null && u.fragment == null && u.userInfo == null && (u.scheme == "https" || NEAR.matches(u.host)) }
         }
     }
 }

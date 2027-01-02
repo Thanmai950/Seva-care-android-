@@ -45,6 +45,14 @@ class RulesTest {
     }
     @Test fun `a hospital address is accepted the way people write it`() {
         assertEquals("https://care.example.in", Session.normal(" care.example.in/ ")); assertEquals("http://192.168.1.5:4000", Session.normal("http://192.168.1.5:4000")); assertNull(Session.normal("hello")); assertNull(Session.normal("https://care.example.in/login"))
+        // Without https only a server on your own desk or Wi-Fi, and never an address that hides another one.
+        for (bad in listOf("http://care.example.in", "http://8.8.8.8", "http://10.example.in", "http://192.168.1.5.example.in", "https://care.example.in@evil.example", "http://172.32.0.1")) assertNull(bad, Session.normal(bad))
+        for (ok in listOf("http://localhost:4000", "http://10.0.2.2:4000", "http://172.20.0.3", "http://server.local:4000")) assertEquals(ok, Session.normal(ok))
+    }
+    @Test fun `the app lock asks again after a minute away, and not after taking a photo`() {
+        val vault = MemoryVault(); val s = Session(vault, { error("no server") }, "https://care.example.in"); assertFalse(s.lockOn); s.changeLock(true); assertFalse(s.locked); assertNotNull(vault["lock"])
+        s.away(1_000); s.here(900_000); assertFalse("nobody is signed in, so there is nothing to lock", s.locked)
+        assertTrue("locked when the app is opened again", Session(vault, { error("no server") }, "https://care.example.in").locked)
     }
     @Test fun `work that may wait is the same as on the server`() { assertTrue(CAN_WAIT.containsAll(listOf("vitals.add", "note.add", "dose.give", "task.done"))); assertFalse(Offline.canWait("pay.start")); assertFalse(Offline.canWait("order.add")) }
     @Test fun `a hospital number makes the same QR code as on the website`() {
